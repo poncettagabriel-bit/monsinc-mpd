@@ -638,6 +638,43 @@
         </div>
       </div>
 
+      <!-- SHIFT BASELINE CALIBRATION CARD (PER-RIG / PER-SHIFT NORMAL DRILLING) -->
+      <div id="shiftBaselineCard" class="card" style="border-left:5px solid #0284C7; margin-bottom:12px;">
+        <div class="card-head" style="margin-bottom:4px;">
+          <div style="display:flex; align-items:center; gap:8px; flex-wrap:wrap;">
+            <h3>🎯 Baseline de Turno — Parámetros Normales de Perforación (Set Activo)</h3>
+            <span id="baselineSummaryBadge" class="pill pill-info" style="font-size:11px;">290 gpm In · 286 gpm Cor · Choke 30 · RCD 38 · Paleta 40% · Tacho 6.5 psi</span>
+          </div>
+          <div style="display:flex; gap:6px; align-items:center; flex-wrap:wrap;">
+            <button class="btn btn-sm btn-blue" onclick="toggleBaselinePanel()">⚙️ Setear Parámetros del Turno</button>
+            <button class="btn btn-sm" onclick="captureLiveAsBaseline()" title="Toma los valores actuales en vivo como tu operación normal">📸 Capturar En Vivo</button>
+          </div>
+        </div>
+        <div id="shiftBaselineWrap" style="display:none; margin-top:10px; padding-top:10px; border-top:1px dashed var(--border);">
+          <div style="font-size:11.5px; color:var(--muted); margin-bottom:8px;">
+            Al recibir el turno, cargá los valores normales de perforación de tu set (caudal, fricción natural MPD, paleta del equipo y presión de tacho según densidad de lodo). Las reglas de alarma se recalibran automáticamente sobre esta base.
+          </div>
+          <div style="display:grid; grid-template-columns:repeat(auto-fit, minmax(155px, 1fr)); gap:8px;">
+            <div><label class="fld">Flujo Entrada (gpm)</label><input type="number" step="1" id="blFlowIn" style="width:100%;" oninput="updateBaselineDerivedPreview()" /></div>
+            <div><label class="fld">Coriolis Salida (gpm)</label><input type="number" step="1" id="blCoriolis" style="width:100%;" oninput="updateBaselineDerivedPreview()" /></div>
+            <div><label class="fld">Presión Choke natural (psi)</label><input type="number" step="1" id="blChoke" style="width:100%;" oninput="updateBaselineDerivedPreview()" /></div>
+            <div><label class="fld">Presión RCD / DCD natural (psi)</label><input type="number" step="1" id="blRcd" style="width:100%;" oninput="updateBaselineDerivedPreview()" /></div>
+            <div><label class="fld">Paleta Retorno normal (%)</label><input type="number" step="0.5" id="blPaleta" style="width:100%;" oninput="updateBaselineDerivedPreview()" /></div>
+            <div><label class="fld">Presión Tacho / Sep (psi)</label><input type="number" step="0.5" id="blSep" style="width:100%;" oninput="updateBaselineDerivedPreview()" /></div>
+            <div><label class="fld">Densidad Lodo (ppg)</label><input type="number" step="0.1" id="blMw" style="width:100%;" oninput="updateBaselineDerivedPreview()" /></div>
+            <div><label class="fld">Presión Bomba SPP (psi)</label><input type="number" step="10" id="blSpp" style="width:100%;" oninput="updateBaselineDerivedPreview()" /></div>
+            <div><label class="fld">Presión HPU (psi)</label><input type="number" step="5" id="blHpu" style="width:100%;" oninput="updateBaselineDerivedPreview()" /></div>
+          </div>
+          <div id="baselineDerivedBox" style="margin-top:9px; padding:8px 10px; border-radius:8px; background:rgba(2,132,199,0.08); border:1px solid rgba(2,132,199,0.22); font-size:11.5px; display:flex; gap:14px; flex-wrap:wrap;"></div>
+          <div style="margin-top:9px; display:flex; gap:8px; align-items:center; flex-wrap:wrap;">
+            <button class="btn btn-gold" onclick="saveShiftBaseline(false)">💾 Guardar Baseline y Recalibrar Reglas</button>
+            <button class="btn btn-sm" onclick="captureLiveAsBaseline()">📸 Tomar Valores En Vivo</button>
+            <button class="btn btn-sm" onclick="saveShiftBaseline(true)">↺ Estándar MPD (290 gpm)</button>
+            <span id="baselineUpdatedLbl" style="font-size:11px; color:var(--muted); margin-left:auto;"></span>
+          </div>
+        </div>
+      </div>
+
       <!-- SIMULATOR / QUICK TEST BAR -->
       <div id="simControlCard" class="card" style="border-left:5px solid var(--gold);">
         <div class="card-head">
@@ -649,7 +686,7 @@
         </div>
         <div class="scenario-bar" id="scenarioBar">
           <button class="sc-btn active" data-sc="normal" onclick="runScenario('normal')">✅ Normal Perforando</button>
-          <button class="sc-btn" data-sc="sep_obstruido" onclick="runScenario('sep_obstruido')">🧱 Separador Obstruido (5→10 psi · 45→28%)</button>
+          <button class="sc-btn" data-sc="sep_obstruido" onclick="runScenario('sep_obstruido')">🧱 EXP-01 "U" Separador Obstruida (5–7→11 psi · Paleta &lt;10%)</button>
           <button class="sc-btn" data-sc="mpd002_daq_fault" onclick="runScenario('mpd002_daq_fault')">⚡ MPD-002A Falla 6 Sensores DAQ</button>
           <button class="sc-btn" data-sc="mpd002_overpressure" onclick="runScenario('mpd002_overpressure')">💥 MPD-002B Presión Entrampada RCD</button>
           <button class="sc-btn" data-sc="mpd004_hpu_trapped" onclick="runScenario('mpd004_hpu_trapped')">🔋 MPD-004 HPU Williams en Parada</button>
@@ -1007,11 +1044,27 @@
 (function () {
   'use strict';
 
+  const SEED_VERSION = '2026-12-29-EXP02-BASELINE';
   const LS_KEYS = {
     EVENTS: 'monsinc_mpd_events_v1',
     CHANNELS: 'monsinc_mpd_channels_v1',
     SETTINGS: 'monsinc_mpd_settings_v1',
     LOG: 'monsinc_mpd_alarm_log_v1',
+    SEED_VER: 'monsinc_mpd_seed_ver_v1',
+  };
+
+  const DEFAULT_SHIFT_BASELINE = {
+    Flujo_Entrada: 290,
+    MPD_Flujo_Salida: 286,
+    MPD_Presion_Choke: 30,
+    MPD_Presion_RCD: 38,
+    MPD_Flujo_Salida_Pct: 40,
+    MPD_Presion_Separador: 6.5,
+    Densidad_Lodo_Ent: 14.1,
+    Presion_Bomba: 4650,
+    MPD_Presion_HPU: 420,
+    operator_note: 'Estándar MPD (290 gpm · Coriolis 286 · Choke 30 · RCD 38 · Paleta 40% · Tacho 6.5 psi)',
+    updated_at: '',
   };
 
   const DEFAULT_SETTINGS = {
@@ -1022,18 +1075,19 @@
     rcd_model: 'RCD STRATA / WILLIAMS',
     sound_enabled: true,
     theme: 'dls_light',
+    shift_baseline: { ...DEFAULT_SHIFT_BASELINE },
   };
 
   const DEFAULT_CHANNELS = [
-    { id: 'MPD_Presion_RCD', label: 'MPD - Presión RCD', unit: 'psi', scale_min: 0, scale_max: 2000, normal_val: 185, color: '#2563eb', category: 'MPD Hidráulica', featured: true, aliases: ['MPD-Presión RCD', 'MPD - Presion RCD', 'MPD_Presion_RCD', 'Presion RCD', 'RCD Pressure'] },
-    { id: 'MPD_Presion_Choke', label: 'MPD - Presión Choke', unit: 'psi', scale_min: 0, scale_max: 2000, normal_val: 168, color: '#d97706', category: 'MPD Hidráulica', featured: true, aliases: ['MPD-Presion Choke', 'MPD - Presion Choke', 'MPD_Presion_Choke', 'Presion Choke', 'SBP'] },
-    { id: 'MPD_Presion_Separador', label: 'MPD - Presión Separador', unit: 'psi', scale_min: 0, scale_max: 100, normal_val: 5.2, color: '#0891b2', category: 'Separador & Retorno', featured: true, aliases: ['MPD-Presion Separador', 'MPD - Presion Separador', 'MPD_Presion_Separador', 'Presion Separador'] },
-    { id: 'MPD_Flujo_Salida_Pct', label: 'Flujo Paleta / Salida %', unit: '%', scale_min: 0, scale_max: 100, normal_val: 45, color: '#16a34a', category: 'Separador & Retorno', featured: true, aliases: ['MPD-Flujo Salida %', 'MPD - Flujo Salida %', 'MPD_Flujo_Salida_Pct', 'Flujo Salida (%)', 'Flujo Paleta'] },
+    { id: 'MPD_Presion_RCD', label: 'MPD - Presión RCD', unit: 'psi', scale_min: 0, scale_max: 2000, normal_val: 38, color: '#2563eb', category: 'MPD Hidráulica', featured: true, aliases: ['MPD-Presión RCD', 'MPD - Presion RCD', 'MPD_Presion_RCD', 'Presion RCD', 'RCD Pressure', 'Presion DCD', 'Presión DCD', 'DCD'] },
+    { id: 'MPD_Presion_Choke', label: 'MPD - Presión Choke', unit: 'psi', scale_min: 0, scale_max: 2000, normal_val: 30, color: '#d97706', category: 'MPD Hidráulica', featured: true, aliases: ['MPD-Presion Choke', 'MPD - Presion Choke', 'MPD_Presion_Choke', 'Presion Choke', 'SBP'] },
+    { id: 'MPD_Presion_Separador', label: 'MPD - Presión Separador (Tacho)', unit: 'psi', scale_min: 0, scale_max: 100, normal_val: 6.5, color: '#0891b2', category: 'Separador & Retorno', featured: true, aliases: ['MPD-Presion Separador', 'MPD - Presion Separador', 'MPD_Presion_Separador', 'Presion Separador', 'Presion del Tacho', 'Presión del Tacho', 'Tacho'] },
+    { id: 'MPD_Flujo_Salida_Pct', label: 'Flujo Paleta / Salida %', unit: '%', scale_min: 0, scale_max: 100, normal_val: 40, color: '#16a34a', category: 'Separador & Retorno', featured: true, aliases: ['MPD-Flujo Salida %', 'MPD - Flujo Salida %', 'MPD_Flujo_Salida_Pct', 'Flujo Salida (%)', 'Flujo Paleta', 'Paleta de Flujo de Retorno', 'Paleta Retorno Zarandas'] },
     { id: 'MPD_Presion_HPU', label: 'MPD - Presión HPU', unit: 'psi', scale_min: 0, scale_max: 2000, normal_val: 420, color: '#7c3aed', category: 'HPU & Bearing', featured: true, aliases: ['MPD-Presion HPU', 'MPD - Presion HPU', 'MPD_Presion_HPU', 'Presion HPU'] },
     { id: 'MPD_Rebalse_Separador', label: 'MPD - Rebalse Separador', unit: 'estado', scale_min: 0, scale_max: 2, normal_val: 0, color: '#dc2626', category: 'Separador & Retorno', featured: true, aliases: ['MPD-Rebalse Separador', 'MPD_Rebalse_Separador', 'Rebalse Separador', 'ENGRANAJE LLAVE DE TORQUE'] },
     { id: 'Presion_Bomba', label: 'Presión de Bomba (SPP)', unit: 'psi', scale_min: 0, scale_max: 7000, normal_val: 4650, color: '#ef4444', category: 'Perforación & Pozo', featured: true, aliases: ['Presion de Bomba', 'Presión Bomba', 'Presion_Bomba', 'SPP'] },
-    { id: 'Flujo_Entrada', label: 'Flujo de Entrada', unit: 'gpm', scale_min: 0, scale_max: 700, normal_val: 285, color: '#0284c7', category: 'Perforación & Pozo', featured: true, aliases: ['Flujo de Entrada', 'Velocidad Flujo', 'Velocidad_Flujo', 'Flujo_Entrada'] },
-    { id: 'MPD_Flujo_Salida', label: 'MPD - Flujo Salida (Coriolis)', unit: 'gpm', scale_min: 0, scale_max: 500, normal_val: 283, color: '#0d9488', category: 'Separador & Retorno', featured: true, aliases: ['MPD-Flujo Salida', 'MPD_Flujo_Salida', 'MPD_Caudal_Coriolis', 'Caudal Coriolis'] },
+    { id: 'Flujo_Entrada', label: 'Flujo de Entrada', unit: 'gpm', scale_min: 0, scale_max: 700, normal_val: 290, color: '#0284c7', category: 'Perforación & Pozo', featured: true, aliases: ['Flujo de Entrada', 'Velocidad Flujo', 'Velocidad_Flujo', 'Flujo_Entrada'] },
+    { id: 'MPD_Flujo_Salida', label: 'MPD - Flujo Salida (Coriolis)', unit: 'gpm', scale_min: 0, scale_max: 500, normal_val: 286, color: '#0d9488', category: 'Separador & Retorno', featured: true, aliases: ['MPD-Flujo Salida', 'MPD_Flujo_Salida', 'MPD_Caudal_Coriolis', 'Caudal Coriolis'] },
     { id: 'MPD_Linea_Auxiliar', label: 'MPD - Presión Línea Auxiliar', unit: 'psi', scale_min: 0, scale_max: 4000, normal_val: 125, color: '#ea580c', category: 'MPD Hidráulica', featured: true, aliases: ['MPD-Linea Auxiliar', 'MPD-Línea Auxiliar', 'MPD_Linea_Auxiliar', 'Linea Auxiliar'] },
     { id: 'Ganancia_Perdida', label: 'Ganancia / Pérdida (PVT)', unit: 'm³', scale_min: -10, scale_max: 10, normal_val: 0, color: '#059669', category: 'Perforación & Pozo', featured: true, aliases: ['Ganancia - Pérdida', 'Gana Pierde MPD', 'Ganancia_Perdida', 'PVT'] },
     { id: 'MPD_Posicion_Choke_A', label: 'MPD - Posición Choke A', unit: '%', scale_min: 0, scale_max: 100, normal_val: 52, color: '#6366f1', category: 'MPD Hidráulica', featured: true, aliases: ['MPD-Posicion Choke A', 'MPD_Posicion_Choke_A', 'Choke A'] },
@@ -1049,24 +1103,28 @@
 
   const SEED_EVENTS = [
     {
-      id: 'EVT-SEP-01', code: 'CUSTOM-001', name: 'Descarga de separador posiblemente obstruida',
-      origin_group: 'Personalizada', year: '2026', severity: 'CRITICA', enabled: true,
-      calibration_status: 'CALIBRADA_EXPERTO', detectable_nov: true, op_state: 'PERFORANDO', logic_mode: 'AND', debounce_s: 5, cooldown_s: 45,
-      summary: 'Durante perforación con parámetros normales, la presión hidrostática del separador aumenta de 5 a 10 psi mientras el flujo de paleta se reduce de 45 a 28%, indicando posible obstrucción en la descarga del separador hacia zarandas.',
-      cabin_message: 'POSIBLE DESCARGA DE SEPARADOR OBSTRUIDA — Presión de separador en ascenso (5 → 10+ psi) con caída simultánea de flujo de paleta (45 → ≤28%).',
+      id: 'EVT-SEP-01', code: 'EXP-01', name: "Obstrucción en la 'U' del separador por cutting asentado",
+      origin_group: 'Experiencia Campo', year: '2026', severity: 'CRITICA', enabled: true,
+      calibration_status: 'CALIBRADA_EXPERTO', detectable_nov: true, op_state: 'CIRCULANDO', logic_mode: 'AND', debounce_s: 4, cooldown_s: 45,
+      summary: "Perforando con parámetros normales (rotando o deslizando, bomba activa), la presión del tacho/separador sube abruptamente desde su rango normal (5–7 psi) a 10–12+ psi mientras la paleta de flujo de retorno hacia zarandas (base dependiente del equipo y caudal, típico 40–42%) cae bruscamente por debajo de 10%. Indica obstrucción en la 'U' por cutting asentado.",
+      cabin_message: "PARAR LA BOMBA — POSIBLE OBSTRUCCIÓN EN LA 'U' DEL SEPARADOR POR CUTTING ASENTADO. Presión del tacho subió (5–7 → 10–12+ psi) y paleta de retorno a zarandas cayó bruscamente (<10%) con bomba activa.",
       recommended_actions: [
-        'Verificar visualmente nivel y línea de descarga del separador hacia zarandas.',
-        'Confirmar estado del sensor de rebalse (MPD-Rebalse Separador) y presión hidrostática local.',
-        'Preparar derivación / reducción de caudal o circulación auxiliar según matriz MPD antes de alcanzar el sello hidráulico.'
+        'PARAR LA BOMBA INMEDIATAMENTE para evitar presurización del separador o rebalse hacia fosa de quema.',
+        "Chequear todo el circuito de descarga del separador hacia zarandas, verificando la 'U' por posible obstrucción con cutting asentado.",
+        'Confirmar estado del sensor de rebalse (MPD-Rebalse Separador) y verificar descarga libre antes de retomar bombeo.'
       ],
-      barriers_failed: 'Descarga libre a zarandas / limpieza de sólidos en línea de descarga del separador.',
+      barriers_failed: "Descarga libre en la 'U' del separador hacia zarandas (asentamiento/acumulación de cutting).",
       conditions: [
-        { id: 'c1', type: 'transition', channel: 'MPD_Presion_Separador', direction: 'up', from_val: 5, to_val: 10, tolerance_from: 3.5, window_s: 60, scale_note: '0–100 psi', label: 'Presión Separador aumenta de 5 a ≥10 psi' },
-        { id: 'c2', type: 'transition', channel: 'MPD_Flujo_Salida_Pct', direction: 'down', from_val: 45, to_val: 28, tolerance_from: 12, window_s: 60, scale_note: '0–100 %', label: 'Flujo Paleta se reduce de 45 a ≤28 %' }
+        { id: 'c1', type: 'transition', channel: 'MPD_Presion_Separador', direction: 'up', from_val: 6.0, to_val: 10.0, tolerance_from: 3.0, window_s: 60, scale_note: '0–100 psi (normal 5–7 → 10–12+ psi)', label: 'Presión Tacho/Separador salta de 5–7 a ≥10 psi' },
+        { id: 'c2', type: 'transition', channel: 'MPD_Flujo_Salida_Pct', direction: 'down', from_val: 41.0, to_val: 10.0, tolerance_from: 20.0, window_s: 60, scale_note: '0–100 % (base equipo ~40–42% según caudal → caída brusca <10%)', label: 'Paleta de retorno a zarandas cae bruscamente a ≤10 % (desde base equipo)' },
+        { id: 'c3', type: 'threshold', channel: 'Flujo_Entrada', op: '>=', value: 80.0, scale_note: '0–700 gpm (anti-falsa alarma: bomba activa)', label: 'Bomba activa (Flujo Entrada ≥ 80 gpm — descarta parada/conexión)' }
       ],
-      nov_notes: 'Regla operativa inicial editable y recalibrable según caudal y sello hidráulico del pozo activo.',
+      nov_notes: "Criterio experto de campo (EXP-01): el baseline de la paleta depende de cada equipo y caudal (típico 40–42%); el discriminador clave frente a pérdida de circulación o parada de bomba es que la presión del tacho SUBE a 10–12+ psi con bomba activa mientras la paleta cae abajo de 10%.",
       sim_scenario: 'sep_obstruido',
-      calibration_history: [{ ts: '2026-12-28 22:00:00', note: 'Regla base cargada: Presión Separador 5→10 psi + Flujo Paleta 45→28% perforando.' }]
+      calibration_history: [
+        { ts: '2026-12-28 22:00:00', note: 'Regla base inicial: Presión Separador 5→10 psi + Flujo Paleta 45→28%.' },
+        { ts: '2026-12-29 13:10:00', note: "Calibrada por experiencia de campo (EXP-01): Presión tacho 5–7→10–12+ psi + caída brusca paleta (<10% desde base equipo ~40–42%) con bomba activa → 'U' obstruida por cutting asentado. Acción: PARAR LA BOMBA y chequear todo." }
+      ]
     },
     {
       id: 'MPD-002A', code: 'MPD-002 (R-01/R-02)', name: 'Falla eléctrica de modo común en adquisidor NOV (salto simultáneo multi-canal)',
@@ -1342,11 +1400,11 @@
 
   // ================= NLP SPANISH TRAINER =================
   const CHANNEL_HINTS = [
-    [['separador', 'presion del separador', 'presion separador', 'sensor del separador'], 'MPD_Presion_Separador', 'psi'],
-    [['paleta', 'flujo de paleta', 'flujo paleta', 'flujo salida %', 'flujo de salida %', 'porcentaje de flujo'], 'MPD_Flujo_Salida_Pct', '%'],
+    [['separador', 'presion del separador', 'presion separador', 'sensor del separador', 'presion del tacho', 'tacho'], 'MPD_Presion_Separador', 'psi'],
+    [['paleta', 'flujo de paleta', 'flujo paleta', 'flujo salida %', 'flujo de salida %', 'porcentaje de flujo', 'paleta de flujo de retorno', 'retorno hacia zarandas'], 'MPD_Flujo_Salida_Pct', '%'],
     [['rebalse', 'engranaje llave', 'flotante'], 'MPD_Rebalse_Separador', 'estado'],
     [['hpu', 'unidad hidraulica', 'lubricacion'], 'MPD_Presion_HPU', 'psi'],
-    [['presion rcd', 'rcd', 'bearing'], 'MPD_Presion_RCD', 'psi'],
+    [['presion rcd', 'rcd', 'bearing', 'presion dcd', 'dcd'], 'MPD_Presion_RCD', 'psi'],
     [['choke a', 'apertura choke', 'posicion choke'], 'MPD_Posicion_Choke_A', '%'],
     [['choke', 'sbp', 'contrapresion'], 'MPD_Presion_Choke', 'psi'],
     [['linea auxiliar', 'auxiliar'], 'MPD_Linea_Auxiliar', 'psi'],
@@ -1621,7 +1679,38 @@
     constructor() {
       this.channels = loadLS(LS_KEYS.CHANNELS, DEFAULT_CHANNELS);
       this.events = loadLS(LS_KEYS.EVENTS, SEED_EVENTS);
+      const savedSeedVer = loadLS(LS_KEYS.SEED_VER, '');
+      if (savedSeedVer !== SEED_VERSION) {
+        // Smart merge: update/add official expert seed events & new channels while preserving custom user events
+        const seedById = new Map(SEED_EVENTS.map(e => [e.id, clone(e)]));
+        const mergedEvents = [];
+        for (const se of SEED_EVENTS) mergedEvents.push(clone(se));
+        for (const ue of this.events) {
+          if (!seedById.has(ue.id)) mergedEvents.push(ue);
+        }
+        this.events = mergedEvents;
+        const chById = new Map(this.channels.map(c => [c.id, c]));
+        for (const dc of DEFAULT_CHANNELS) {
+          if (!chById.has(dc.id)) this.channels.push(clone(dc));
+          else {
+            const cur = chById.get(dc.id);
+            cur.label = dc.label;
+            cur.normal_val = dc.normal_val;
+            cur.aliases = [...new Set([...(cur.aliases || []), ...(dc.aliases || [])])];
+          }
+        }
+        saveLS(LS_KEYS.EVENTS, this.events);
+        saveLS(LS_KEYS.CHANNELS, this.channels);
+        saveLS(LS_KEYS.SEED_VER, SEED_VERSION);
+      }
       this.settings = loadLS(LS_KEYS.SETTINGS, DEFAULT_SETTINGS);
+      if (!this.settings.shift_baseline) {
+        this.settings.shift_baseline = { ...DEFAULT_SHIFT_BASELINE };
+        saveLS(LS_KEYS.SETTINGS, this.settings);
+      } else {
+        this.settings.shift_baseline = { ...DEFAULT_SHIFT_BASELINE, ...this.settings.shift_baseline };
+      }
+      this.applyBaselineToRules(this.settings.shift_baseline, false);
       this.alarmLog = loadLS(LS_KEYS.LOG, []);
       this.mode = 'SIMULADOR';
       this.simScenario = 'normal';
@@ -1782,37 +1871,115 @@
       return { matched: false, score: 0, detail: 'tipo no soportado', label };
     }
 
+    applyBaselineToRules(baseline, persist = true) {
+      const b = { ...DEFAULT_SHIFT_BASELINE, ...(baseline || {}) };
+      const bIn = Number(b.Flujo_Entrada || 290);
+      const bCor = Number(b.MPD_Flujo_Salida || 286);
+      const bChk = Number(b.MPD_Presion_Choke || 30);
+      const bRcd = Number(b.MPD_Presion_RCD || 38);
+      const bPal = Number(b.MPD_Flujo_Salida_Pct || 40);
+      const bSep = Number(b.MPD_Presion_Separador || 6.5);
+      const bMw = Number(b.Densidad_Lodo_Ent || 14.1);
+      const bSpp = Number(b.Presion_Bomba || 4650);
+      const bHpu = Number(b.MPD_Presion_HPU || 420);
+
+      const chMap = {
+        Flujo_Entrada: bIn, MPD_Flujo_Salida: bCor, MPD_Presion_Choke: bChk, MPD_Presion_RCD: bRcd,
+        MPD_Flujo_Salida_Pct: bPal, MPD_Presion_Separador: bSep, Densidad_Lodo_Ent: bMw,
+        MPD_Densidad_Salida: bMw, Presion_Bomba: bSpp, MPD_Presion_HPU: bHpu,
+      };
+      for (const ch of this.channels) {
+        if (chMap[ch.id] !== undefined) ch.normal_val = chMap[ch.id];
+      }
+
+      const sepTrig = Number((bSep + 4.0).toFixed(1));
+      const minFlow = Math.max(80, Math.round(bIn * 0.65));
+      const natOff = Math.max(0, Number((bIn - bCor).toFixed(1)));
+      const lossDiff = Number((natOff + 25.0).toFixed(1));
+
+      for (const ev of this.events) {
+        if (ev.id === 'EVT-SEP-01') {
+          for (const cond of (ev.conditions || [])) {
+            if (cond.channel === 'MPD_Presion_Separador' && cond.type === 'transition') {
+              cond.from_val = bSep; cond.to_val = sepTrig; cond.tolerance_from = 2.5;
+              cond.scale_note = `0–100 psi (base turno ${bSep} → ≥${sepTrig} psi)`;
+              cond.label = `Presión Tacho/Separador salta de ${bSep} a ≥${sepTrig} psi`;
+            } else if (cond.channel === 'MPD_Flujo_Salida_Pct' && cond.type === 'transition') {
+              cond.from_val = bPal; cond.to_val = 10; cond.tolerance_from = Number(Math.max(12, bPal * 0.45).toFixed(1));
+              cond.scale_note = `0–100 % (base turno ${bPal}% → caída brusca <10%)`;
+              cond.label = `Paleta de retorno cae bruscamente desde ${bPal}% a ≤10%`;
+            } else if (cond.channel === 'Flujo_Entrada' && cond.type === 'threshold') {
+              cond.value = minFlow;
+              cond.label = `Bomba activa (Flujo Entrada ≥ ${minFlow} gpm — 65% de caudal turno)`;
+            }
+          }
+          ev.cabin_message = `PARAR LA BOMBA — POSIBLE OBSTRUCCIÓN EN LA 'U' DEL SEPARADOR POR CUTTING ASENTADO. Presión del tacho subió (${bSep} → ≥${sepTrig} psi) y paleta cayó bruscamente (<10% desde ${bPal}%) con bomba activa.`;
+        } else if (ev.id === 'ANT-12') {
+          for (const cond of (ev.conditions || [])) {
+            if (cond.type === 'divergence' && cond.channel_a === 'Flujo_Entrada') {
+              cond.value = lossDiff;
+              cond.scale_note = `0–500 gpm (offset natural turno -${natOff} gpm + 25 gpm margen)`;
+              cond.label = `Flujo Entrada − Coriolis > ${lossDiff} gpm (descontando offset natural -${natOff} gpm)`;
+            }
+          }
+        }
+      }
+      if (persist) {
+        saveLS(LS_KEYS.SETTINGS, this.settings);
+        saveLS(LS_KEYS.CHANNELS, this.channels);
+        saveLS(LS_KEYS.EVENTS, this.events);
+      }
+      return {
+        coriolis_natural_offset_gpm: Number((bCor - bIn).toFixed(1)),
+        rcd_choke_natural_dp_psi: Number((bRcd - bChk).toFixed(1)),
+        exp01_sep_trigger_psi: sepTrig,
+        exp01_min_flow_gpm: minFlow,
+        ant12_loss_diff_gpm: lossDiff,
+      };
+    }
+
     generateSimSample() {
       const elapsed = Date.now() / 1000 - this.simStartTs;
+      const b = (this.settings && this.settings.shift_baseline) || DEFAULT_SHIFT_BASELINE;
+      const bRcd = Number(b.MPD_Presion_RCD ?? 38);
+      const bChk = Number(b.MPD_Presion_Choke ?? 30);
+      const bSep = Number(b.MPD_Presion_Separador ?? 6.5);
+      const bPal = Number(b.MPD_Flujo_Salida_Pct ?? 40);
+      const bHpu = Number(b.MPD_Presion_HPU ?? 420);
+      const bSpp = Number(b.Presion_Bomba ?? 4650);
+      const bIn = Number(b.Flujo_Entrada ?? 290);
+      const bCor = Number(b.MPD_Flujo_Salida ?? 286);
+      const bMw = Number(b.Densidad_Lodo_Ent ?? 14.1);
+
       const s = {};
       for (const ch of this.channels) s[ch.id] = Number(ch.normal_val || 0);
-      s.MPD_Presion_RCD = noise(185, 1.5);
-      s.MPD_Presion_Choke = noise(168, 1.2);
-      s.MPD_Presion_Separador = noise(5.2, 0.12);
-      s.MPD_Flujo_Salida_Pct = noise(45.0, 0.6);
-      s.MPD_Presion_HPU = noise(420, 4);
+      s.MPD_Presion_RCD = noise(bRcd, 1.0);
+      s.MPD_Presion_Choke = noise(bChk, 0.8);
+      s.MPD_Presion_Separador = noise(bSep, 0.25);
+      s.MPD_Flujo_Salida_Pct = noise(bPal, 0.7);
+      s.MPD_Presion_HPU = noise(bHpu, 4);
       s.MPD_Rebalse_Separador = 0;
-      s.Presion_Bomba = noise(4650, 18);
-      s.Flujo_Entrada = noise(285, 1.5);
-      s.MPD_Flujo_Salida = noise(283, 2);
+      s.Presion_Bomba = noise(bSpp, 18);
+      s.Flujo_Entrada = noise(bIn, 1.2);
+      s.MPD_Flujo_Salida = noise(bCor, 1.5);
       s.MPD_Linea_Auxiliar = noise(125, 1.5);
       s.Ganancia_Perdida = noise(0, 0.08);
       s.MPD_Posicion_Choke_A = noise(52, 0.4);
       s.MPD_Posicion_Choke_B = 0;
-      s.MPD_Densidad_Salida = noise(14.1, 0.03);
-      s.Densidad_Lodo_Ent = 14.1;
+      s.MPD_Densidad_Salida = noise(bMw, 0.03);
+      s.Densidad_Lodo_Ent = bMw;
       s.Presion_Anular = noise(0, 0.2);
       s.Top_Drive_RPM = noise(95, 0.8);
       s.Altura_Block = Number((16 - (elapsed * 0.01) % 8).toFixed(2));
       s.Volumen_Lodo = noise(92, 0.1);
-      s.MPD_ECD_Fondo_Pozo = noise(15.1, 0.02);
+      s.MPD_ECD_Fondo_Pozo = noise(bMw + 1.0, 0.02);
 
       const sc = this.simScenario;
       if (sc === 'sep_obstruido') {
-        const p = Math.max(0, Math.min(1, (elapsed - 4) / 10));
-        s.MPD_Presion_Separador = noise(5.1 + 6.1 * p, 0.15);
-        s.MPD_Flujo_Salida_Pct = noise(45.0 - 19.0 * p, 0.5);
-        this.sourceDetail = `Simulador Cloud · Descarga Separador Obstruida (${Math.round(p * 100)}%)`;
+        const p = Math.max(0, Math.min(1, (elapsed - 4) / 8));
+        s.MPD_Presion_Separador = noise(bSep + 5.2 * p, 0.15);
+        s.MPD_Flujo_Salida_Pct = noise(bPal - Math.max(10, bPal - 6.0) * p, 0.45);
+        this.sourceDetail = `Simulador Cloud · EXP-01 Obstrucción 'U' Separador por Cutting (${Math.round(p * 100)}%)`;
       } else if (sc === 'mpd002_daq_fault') {
         if (elapsed >= 4) {
           s.MPD_Presion_RCD = noise(391.2, 1.2);
@@ -1850,7 +2017,7 @@
         this.sourceDetail = 'Simulador Cloud · ANT-04 Rebalse de Separador MPD';
       } else if (sc === 'ant12_perdida') {
         const p = Math.max(0, Math.min(1, (elapsed - 3) / 10));
-        s.MPD_Flujo_Salida = noise(283 - 65 * p, 2);
+        s.MPD_Flujo_Salida = noise(bCor - 65 * p, 2);
         s.Ganancia_Perdida = noise(-0.1 - 2.4 * p, 0.08);
         this.sourceDetail = 'Simulador Cloud · ANT-12 Pérdida de Circulación MPD';
       } else if (sc === 'ant13_depressurization') {
@@ -2133,6 +2300,24 @@
           saveLS(LS_KEYS.SETTINGS, this.settings);
           return { ok: true, settings: this.settings };
         }
+        if (path === '/api/baseline') {
+          let sb;
+          if (body.reset_default) {
+            sb = { ...DEFAULT_SHIFT_BASELINE };
+          } else {
+            sb = { ...DEFAULT_SHIFT_BASELINE, ...(this.settings.shift_baseline || {}) };
+            for (const k of Object.keys(DEFAULT_SHIFT_BASELINE)) {
+              if (body[k] !== undefined && body[k] !== null) {
+                sb[k] = (k === 'operator_note' || k === 'updated_at') ? String(body[k]) : Number(body[k]);
+              }
+            }
+          }
+          sb.updated_at = nowStr();
+          this.settings.shift_baseline = sb;
+          const derived = this.applyBaselineToRules(sb, true);
+          this.resetHistory();
+          return { ok: true, shift_baseline: sb, derived, events: this.events, channels: this.channels };
+        }
         if (path === '/api/replay/upload') {
           const bin = atob(body.content_b64 || '');
           const u8 = new Uint8Array(bin.length);
@@ -2369,6 +2554,7 @@ function applyHeader(data) {
   document.getElementById('sbAppSub').textContent = s.app_subtitle || 'Monitor de Sucesos e Incidentes';
   document.getElementById('sbRig').textContent = s.rig_name || 'DLS ARGENTINA · SET PILOTO';
   document.getElementById('sbWell').textContent = s.well_name || '';
+  if (s.shift_baseline) renderBaselineSummary(s.shift_baseline);
 
   const pm = document.getElementById('pillMode');
   const mMap = {
@@ -3195,12 +3381,116 @@ async function saveSettings() {
   await pollState();
 }
 
-async function resetSeedEvents() {
+function resetSeedEvents() {
   if (!confirm('¿Restaurar los 15 sucesos originales estudiados (sobrescribe ediciones)?')) return;
-  await api('/api/events/reset_seed', { method: 'POST', body: '{}' });
-  EVENTS = (await api('/api/events')).events || [];
-  renderCatalog();
-  toast('Base de 15 sucesos restaurada');
+  api('/api/events/reset_seed', { method: 'POST', body: '{}' }).then(async () => {
+    EVENTS = (await api('/api/events')).events || [];
+    renderCatalog();
+    toast('Base de 15 sucesos restaurada');
+  });
+}
+
+// ================= SHIFT BASELINE CALIBRATION =================
+let _BASELINE_INIT = false;
+function renderBaselineSummary(sb) {
+  if (!sb) return;
+  const off = Number((Number(sb.MPD_Flujo_Salida || 286) - Number(sb.Flujo_Entrada || 290)).toFixed(1));
+  const badge = document.getElementById('baselineSummaryBadge');
+  if (badge) {
+    badge.textContent = `${sb.Flujo_Entrada} gpm In · ${sb.MPD_Flujo_Salida} gpm Cor (${off >= 0 ? '+' : ''}${off}) · Choke ${sb.MPD_Presion_Choke} · RCD ${sb.MPD_Presion_RCD} · Paleta ${sb.MPD_Flujo_Salida_Pct}% · Tacho ${sb.MPD_Presion_Separador} psi`;
+  }
+  const lbl = document.getElementById('baselineUpdatedLbl');
+  if (lbl && sb.updated_at) lbl.textContent = `Última calibración: ${sb.updated_at}`;
+  if (!_BASELINE_INIT) {
+    fillBaselineInputs(sb);
+    _BASELINE_INIT = true;
+  }
+}
+
+function fillBaselineInputs(sb) {
+  if (!sb) return;
+  const setV = (id, v) => { const el = document.getElementById(id); if (el) el.value = v; };
+  setV('blFlowIn', sb.Flujo_Entrada ?? 290);
+  setV('blCoriolis', sb.MPD_Flujo_Salida ?? 286);
+  setV('blChoke', sb.MPD_Presion_Choke ?? 30);
+  setV('blRcd', sb.MPD_Presion_RCD ?? 38);
+  setV('blPaleta', sb.MPD_Flujo_Salida_Pct ?? 40);
+  setV('blSep', sb.MPD_Presion_Separador ?? 6.5);
+  setV('blMw', sb.Densidad_Lodo_Ent ?? 14.1);
+  setV('blSpp', sb.Presion_Bomba ?? 4650);
+  setV('blHpu', sb.MPD_Presion_HPU ?? 420);
+  updateBaselineDerivedPreview();
+}
+
+function updateBaselineDerivedPreview() {
+  const g = id => Number(document.getElementById(id)?.value || 0);
+  const bIn = g('blFlowIn'), bCor = g('blCoriolis'), bChk = g('blChoke'), bRcd = g('blRcd'), bPal = g('blPaleta'), bSep = g('blSep');
+  const off = (bCor - bIn).toFixed(1);
+  const dp = (bRcd - bChk).toFixed(1);
+  const sepTrig = (bSep + 4.0).toFixed(1);
+  const minFlow = Math.max(80, Math.round(bIn * 0.65));
+  const lossDiff = (Math.max(0, bIn - bCor) + 25).toFixed(1);
+  const box = document.getElementById('baselineDerivedBox');
+  if (box) {
+    box.innerHTML = `
+      <span>🔹 <strong>Offset Coriolis natural:</strong> ${Number(off) >= 0 ? '+' : ''}${off} gpm <em>(normal — pérdida alerta > ${lossDiff} gpm)</em></span>
+      <span>🔹 <strong>ΔP natural RCD−Choke:</strong> ${Number(dp) >= 0 ? '+' : ''}${dp} psi</span>
+      <span>🔹 <strong>Auto-disparo EXP-01 ("U" Obstruida):</strong> Tacho ≥ <strong>${sepTrig} psi</strong> + Paleta ≤ <strong>10%</strong> (desde ${bPal}%) con Q ≥ <strong>${minFlow} gpm</strong></span>`;
+  }
+}
+
+function toggleBaselinePanel() {
+  const w = document.getElementById('shiftBaselineWrap');
+  const opening = w.style.display === 'none';
+  w.style.display = opening ? 'block' : 'none';
+  if (opening && STATE && STATE.settings && STATE.settings.shift_baseline) {
+    fillBaselineInputs(STATE.settings.shift_baseline);
+  }
+}
+
+function captureLiveAsBaseline() {
+  const v = (STATE && STATE.latest && STATE.latest.values) || {};
+  if (!Object.keys(v).length) return toast('Sin lectura activa para capturar');
+  const w = document.getElementById('shiftBaselineWrap');
+  w.style.display = 'block';
+  fillBaselineInputs({
+    Flujo_Entrada: Math.round(v.Flujo_Entrada ?? 290),
+    MPD_Flujo_Salida: Math.round(v.MPD_Flujo_Salida ?? 286),
+    MPD_Presion_Choke: Math.round(v.MPD_Presion_Choke ?? 30),
+    MPD_Presion_RCD: Math.round(v.MPD_Presion_RCD ?? 38),
+    MPD_Flujo_Salida_Pct: Number((v.MPD_Flujo_Salida_Pct ?? 40).toFixed(1)),
+    MPD_Presion_Separador: Number((v.MPD_Presion_Separador ?? 6.5).toFixed(1)),
+    Densidad_Lodo_Ent: Number((v.Densidad_Lodo_Ent ?? 14.1).toFixed(2)),
+    Presion_Bomba: Math.round(v.Presion_Bomba ?? 4650),
+    MPD_Presion_HPU: Math.round(v.MPD_Presion_HPU ?? 420),
+  });
+  toast('📸 Valores en vivo cargados — revisalos y pulsá "Guardar Baseline y Recalibrar Reglas"');
+}
+
+async function saveShiftBaseline(resetDefault) {
+  const g = id => Number(document.getElementById(id)?.value || 0);
+  const payload = resetDefault ? { reset_default: true } : {
+    Flujo_Entrada: g('blFlowIn'),
+    MPD_Flujo_Salida: g('blCoriolis'),
+    MPD_Presion_Choke: g('blChoke'),
+    MPD_Presion_RCD: g('blRcd'),
+    MPD_Flujo_Salida_Pct: g('blPaleta'),
+    MPD_Presion_Separador: g('blSep'),
+    Densidad_Lodo_Ent: g('blMw'),
+    Presion_Bomba: g('blSpp'),
+    MPD_Presion_HPU: g('blHpu'),
+  };
+  const res = await api('/api/baseline', { method: 'POST', body: JSON.stringify(payload) });
+  if (res.ok) {
+    EVENTS = res.events || EVENTS;
+    CHANNELS = res.channels || CHANNELS;
+    fillBaselineInputs(res.shift_baseline);
+    renderBaselineSummary(res.shift_baseline);
+    renderCatalog();
+    buildManualSliders();
+    toast(`✓ Baseline de turno guardado · EXP-01 dispara en Tacho ≥ ${res.derived.exp01_sep_trigger_psi} psi + Paleta ≤ 10%`);
+    await pollState();
+  }
 }
 
 function escapeHtml(str) {
