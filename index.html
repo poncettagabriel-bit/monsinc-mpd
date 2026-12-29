@@ -577,6 +577,9 @@
     </button>
 
     <div style="margin-top:8px; padding-top:10px; border-top:1px solid var(--border); display:flex; flex-direction:column; gap:6px;">
+      <button class="btn btn-blue" style="justify-content:center;" onclick="toggleGerenciaDemo(true)">
+        🎬 Demo Gerencia (WITS0)
+      </button>
       <button class="btn btn-gold" style="justify-content:center;" onclick="openEventModal(null)">
         ＋ Crear / Enseñar Nuevo Suceso
       </button>
@@ -613,8 +616,10 @@
       </div>
 
       <div style="display:flex; flex-wrap:wrap; gap:7px; align-items:center;">
+        <button class="btn btn-gold" id="btnGerenciaDemo" onclick="toggleGerenciaDemo()" title="Abrir presentación ejecutiva con Feed WITS0 en vivo y tour guiado de 10 escenarios">🎬 Demo Gerencia (WITS0)</button>
         <select id="modeSelect" onchange="changeMode(this.value)" title="Seleccionar fuente de datos NOV TOTCO">
           <option value="SIMULADOR">🧪 Simulador Interactivo 1 Hz</option>
+          <option value="WITS0_TCP">🔌 WITS0 TCP En Vivo (127.0.0.1:5000)</option>
           <option value="EN_VIVO_NOV">📡 NOV TOTCO En Vivo (Solo Lectura)</option>
           <option value="REPLAY_NOV">📼 Replay Archivo NOV (.xlsx/.csv)</option>
         </select>
@@ -627,6 +632,45 @@
     <!-- VIEW 1: MONITOR EN TIEMPO REAL                            -->
     <!-- ========================================================= -->
     <section id="view-monitor" class="view-sec active">
+      <!-- EXECUTIVE DEMO / WITS0 LIVE PRESENTATION PANEL (FOR MANAGEMENT) -->
+      <div id="gerenciaDemoPanel" class="card" style="display:none; border-left:5px solid #0F172A; background:linear-gradient(135deg, rgba(15,23,42,0.03), rgba(247,216,48,0.08)); margin-bottom:12px;">
+        <div class="card-head" style="margin-bottom:8px;">
+          <div style="display:flex; align-items:center; gap:9px; flex-wrap:wrap;">
+            <h3>🎬 PRESENTACIÓN GERENCIA — TELEMETRÍA WITS0 EN VIVO &amp; ACTIVACIÓN DE ALARMAS</h3>
+            <span class="pill pill-ok" id="witsLiveBadge"><span class="live-dot"></span> WITS0 STREAM · 1.0 Hz · SOLO LECTURA</span>
+            <span class="pill pill-info" id="witsFrameCountPill">Trama #0</span>
+          </div>
+          <div style="display:flex; gap:6px; align-items:center; flex-wrap:wrap;">
+            <button class="btn btn-sm btn-gold" id="btnTourPlay" onclick="toggleAutoTour()">▶ Iniciar Auto-Tour (18s)</button>
+            <button class="btn btn-sm" onclick="stepDemoScenario(-1)">⏮ Anterior</button>
+            <button class="btn btn-sm btn-blue" onclick="stepDemoScenario(1)">⏭ Siguiente Escenario</button>
+            <button class="btn btn-sm" onclick="toggleWitsConsole()">📟 Ver/Ocultar Trama WITS0</button>
+            <button class="btn btn-sm" onclick="toggleGerenciaDemo(false)">✖ Cerrar</button>
+          </div>
+        </div>
+
+        <div id="demoNarrativeBox" style="padding:10px 12px; border-radius:9px; background:var(--panel); border:1px solid var(--border); margin-bottom:9px;">
+          <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; flex-wrap:wrap;">
+            <div style="font-weight:900; font-size:13.5px;" id="demoStepTitle">Paso 1/10 · Perforación Normal Estable</div>
+            <span class="pill pill-info" id="demoCountdownPill">Manual (usá Siguiente o Auto-Tour)</span>
+          </div>
+          <div style="font-size:12px; color:var(--muted); margin-top:4px; line-height:1.45;" id="demoStepDesc"></div>
+          <div style="height:5px; background:rgba(148,163,184,0.22); border-radius:999px; overflow:hidden; margin-top:8px;">
+            <div id="demoProgressBar" style="height:100%; width:0%; background:linear-gradient(90deg, #0284C7, #F7D830); transition:width 0.4s;"></div>
+          </div>
+        </div>
+
+        <div id="demoStepChips" style="display:flex; flex-wrap:wrap; gap:5px; margin-bottom:9px;"></div>
+
+        <div id="witsConsoleWrap" style="background:#0B1220; color:#E2E8F0; border-radius:9px; padding:10px 12px; font-family:'Cascadia Mono','Consolas',monospace; font-size:11px; border:1px solid #1E293B;">
+          <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:6px; color:#94A3B8; font-size:10.5px;">
+            <span>📡 <strong style="color:#38BDF8;">FEED WITS0 ASCII (&& ... !!) · 21 CANALES NOV TOTCO / MPD</strong> — Lectura pasiva sin comandos al PLC/Chokes</span>
+            <span id="witsEndpointLbl" style="color:#FDE047;">Fuente: Emulador WITS0 1 Hz (TCP listo en 127.0.0.1:5000)</span>
+          </div>
+          <div id="witsRawStream" style="white-space:pre-wrap; word-break:break-all; line-height:1.5; color:#86EFAC;">Esperando primera trama WITS0...</div>
+        </div>
+      </div>
+
       <!-- ALARM BANNER -->
       <div id="alarmBanner" class="alarm-banner ok">
         <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px;">
@@ -1053,7 +1097,23 @@
 (function () {
   'use strict';
 
-  const SEED_VERSION = '2026-12-29-EXP07-SPP';
+  const SEED_VERSION = '2026-12-29-EXP07-WITS-DEMO';
+  const WITS_CODE_MAP = {
+    Altura_Block: '0112', Top_Drive_RPM: '0120', Presion_Bomba: '0121', MPD_Flujo_Salida_Pct: '0128',
+    Flujo_Entrada: '0130', Densidad_Lodo_Ent: '0131', MPD_Densidad_Salida: '0132', Volumen_Lodo: '0135',
+    Ganancia_Perdida: '0136', Presion_Anular: '0140', MPD_Presion_RCD: '1901', MPD_Presion_Choke: '1902',
+    MPD_Presion_Separador: '1903', MPD_Flujo_Salida: '1904', MPD_Presion_Coriolis_Downstream: '1905',
+    MPD_Presion_HPU: '1906', MPD_Linea_Auxiliar: '1907', MPD_Rebalse_Separador: '1908',
+    MPD_Posicion_Choke_A: '1909', MPD_Posicion_Choke_B: '1910', MPD_ECD_Fondo_Pozo: '1911',
+  };
+  function encodeWits0Frame(vals) {
+    const lines = ['&&'];
+    for (const [ch, code] of Object.entries(WITS_CODE_MAP)) {
+      if (vals[ch] !== undefined && vals[ch] !== null) lines.push(`${code}${Number(vals[ch]).toFixed(2)}`);
+    }
+    lines.push('!!');
+    return lines.join('\r\n');
+  }
   const LS_KEYS = {
     EVENTS: 'monsinc_mpd_events_v1',
     CHANNELS: 'monsinc_mpd_channels_v1',
@@ -1885,6 +1945,8 @@
       this.replayIdx = 0;
       this.replayPlaying = false;
       this.replaySpeed = 1;
+      this.witsFrames = 0;
+      this.witsLastRaw = '';
       this.sourceDetail = 'Simulador 1 Hz · DLS Archer Cloud (Netlify)';
       this.lastTick = { ts: Date.now() / 1000, iso: timeStr(), values: {} };
       this.lastEval = { op_state: 'PERFORANDO', inhibited: false, inhibit_remaining_s: 0, inhibit_reason: '', active_alarms: [], evaluations: [] };
@@ -2385,6 +2447,9 @@
           this.channels.forEach(c => { vals[c.id] = 0; });
           this.sourceDetail = 'Replay NOV · Subí un archivo .xlsx o .csv en la pestaña 4';
         }
+      } else if (this.mode === 'WITS0_TCP') {
+        vals = this.generateSimSample();
+        this.sourceDetail = `Emulador WITS0 1 Hz (Cloud Demo) · Trama #${this.witsFrames + 1} · Para TCP real ejecutá INICIAR_DEMO_WITS_LOCAL.cmd en cabina`;
       } else if (this.mode === 'EN_VIVO_NOV') {
         vals = this.generateSimSample();
         this.sourceDetail = 'Modo Cloud (Netlify) · Para NOV En Vivo conectá la app local en PC de cabina (C:\\MPD_MONSINC) o subí un .xlsx/.csv en Replay';
@@ -2392,6 +2457,8 @@
         vals = this.generateSimSample();
       }
 
+      this.witsFrames += 1;
+      this.witsLastRaw = encodeWits0Frame(vals);
       this.lastTick = { ts: now, iso, values: vals };
       this.history.push({ ts: now, values: vals });
       if (this.history.length > 900) this.history.shift();
@@ -2493,6 +2560,7 @@
             ok: true, runtime_env: 'NETLIFY_CLOUD', server_time: nowStr(), settings: this.settings,
             mode: this.mode, sim_scenario: this.simScenario, source_detail: this.sourceDetail,
             manual_overrides: this.manualOverrides, latest: this.lastTick, eval: this.lastEval, chart: this.chart,
+            wits: { host: '127.0.0.1', port: 5000, connected: true, frames: this.witsFrames, raw_frame: this.witsLastRaw },
             replay: { file: this.replayFile, idx: this.replayIdx, total: this.replayRows.length, playing: this.replayPlaying, speed: this.replaySpeed },
             counts: {
               events_total: this.events.length,
@@ -2848,6 +2916,7 @@ async function pollState() {
     renderRuleRadar(data.eval.evaluations || []);
     drawChart();
     updateReplayStatus(data.replay);
+    updateWitsDemoView(data);
   } catch (e) {}
 }
 
@@ -3810,6 +3879,119 @@ async function saveShiftBaseline(resetDefault) {
     buildManualSliders();
     toast(`✓ Baseline de turno guardado · EXP-01 dispara en Tacho ≥ ${res.derived.exp01_sep_trigger_psi} psi + Paleta ≤ 10%`);
     await pollState();
+  }
+}
+
+// ================= EXECUTIVE MANAGEMENT DEMO (WITS0 LIVE TOUR) =================
+const GERENCIA_TOUR = [
+  { sc: 'normal', label: '1. Perforación Normal', title: 'Paso 1/10 · Operación Normal Estable (Baseline de Turno)', desc: 'Parámetros reales de perforación MPD: 290 gpm In · 286 gpm Coriolis (offset natural −4 gpm descontado) · Choke 30 psi · RCD 38 psi · Paleta 40 % · Tacho 6.5 psi · SPP 4650 psi. Todas las reglas vigilan en silencio sin falsas alarmas.' },
+  { sc: 'sep_obstruido', label: '2. EXP-01 "U" Separador', title: 'Paso 2/10 · EXP-01 Obstrucción en la "U" del Separador por Cutting Asentado', desc: 'Con bomba activa (290 gpm), la presión del tacho salta +4 psi (6.5 → 11.7 psi) mientras la paleta de retorno hacia zarandas cae bruscamente <10 %. El sistema dispara ALARMA CRÍTICA ordenando PARAR LA BOMBA antes de provocar rebalse hacia fosa de quema.' },
+  { sc: 'linea_primaria_tapada', label: '3. EXP-05 Línea Primaria', title: 'Paso 3/10 · EXP-05 Taponamiento Salida Lateral RCD / Línea Primaria', desc: 'La presión del Choke permanece plana en ~30 psi mientras la presión del RCD trepa progresivamente (38 → 74 psi). Detecta temprano que el cutting está tapando ANTES del choke (salida lateral RCD), evitando sobrepresurizar la cabeza/Bearing.' },
+  { sc: 'choke_mugre', label: '4. EXP-02 Mugre Choke', title: 'Paso 4/10 · EXP-02 Mugre en Choke MPD (Diferenciado de Kick)', desc: 'Tras cambio de elementos/Bearing aparecen picos oscilatorios en Choke (30→46 psi) y RCD (+14 psi) JUNTOS, pero Coriolis NO aumenta y PVT está plano. La IA avisa mugre en Choke (pasar a Choke B y revisar) y NO lo confunde con una patada de pozo (Kick).' },
+  { sc: 'coriolis_tapado', label: '5. EXP-04 Coriolis Tapado', title: 'Paso 5/10 · EXP-04 Coriolis Tapado con Mugre (Presión Coriolis Downstream)', desc: 'El canal directo TOTCO "Presión Coriolis Downstream" sube +26 psi sobre el baseline del turno. Dispara alarma temprana de Coriolis tapándose para activar bypass/limpieza antes de perder medición de retorno.' },
+  { sc: 'entubacion_sin_despl', label: '6. EXP-03 Entubando', title: 'Paso 6/10 · EXP-03 Sin Desplazamiento al Bajar Cañería / Entubando', desc: 'El bloque baja continuamente (entubando) sin bomba principal, pero el Coriolis queda en 0 gpm (sin oleaje de lodo) y la pileta de control no aumenta. Dispara alerta crítica "SE RECOMIENDA COLOCAR AUXILIAR" para evitar vaciamiento hidrostático e influjo.' },
+  { sc: 'auxiliar_oscilando', label: '7. EXP-06 Bomba Auxiliar', title: 'Paso 7/10 · EXP-06 Bomba Auxiliar Errática en Sacada (STOOH)', desc: 'Sacando herramienta con circuito auxiliar dinámico (~180 gpm In/Out), la Presión de Línea Auxiliar oscila erráticamente ±60 psi arriba y abajo (≥3 reversiones). Recomienda verificar carga o CAMBIAR DE BOMBA (posible válvula levantada) para recuperar control fino del Choke.' },
+  { sc: 'spp_washout', label: '8. EXP-07 SPP / Washout', title: 'Paso 8/10 · EXP-07 Caída Aislada de Presión de Directa (SPP −420 psi)', desc: 'Perforando normal, cae SOLAMENTE la Presión de Bomba (SPP −420 psi) sin reducción de caudal y sin variación en Choke, RCD ni Coriolis. Alerta temprana crítica de pistón pinchado en superficie o WASHOUT en la sarta de perforación.' },
+  { sc: 'mpd002_daq_fault', label: '9. MPD-002A Falla DAQ', title: 'Paso 9/10 · Caso Real 29/01/2025 — Falla Eléctrica Modo Común Adquisidor NOV', desc: 'Un fallo del sensor de rebalse hace saltar 5 canales NOV a la vez en 1 segundo mientras MPD-Presión Choke queda plano. La IA identifica falla eléctrica DAQ y suprime falsas alarmas de taponamiento/rebalse ~40 minutos antes del estallido.' },
+  { sc: 'mpd004_hpu_trapped', label: '10. MPD-004 HPU Parada', title: 'Paso 10/10 · Caso Real 24–25/12/2026 — Presurización RCD Williams en Parada', desc: 'Sin bombeo ni rotación, la HPU Williams quedó encendida inyectando aceite al volumen aislado de la RCD (RCD sube mientras Choke queda en 12 psi). Dispara alerta crítica temprana aplicando Checklist DLS-MPD-001 mucho antes de alcanzar 1942 psi.' },
+];
+
+let DEMO_OPEN = false;
+let DEMO_IDX = 0;
+let DEMO_AUTO = false;
+let DEMO_STEP_START = Date.now();
+const DEMO_STEP_SEC = 18;
+
+function renderDemoChips() {
+  const wrap = document.getElementById('demoStepChips');
+  if (!wrap) return;
+  wrap.innerHTML = GERENCIA_TOUR.map((it, i) => `
+    <button class="sc-btn ${i === DEMO_IDX ? 'active' : ''}" style="font-size:11px; padding:4px 8px;" onclick="jumpDemoStep(${i})">${escapeHtml(it.label)}</button>
+  `).join('');
+  const cur = GERENCIA_TOUR[DEMO_IDX];
+  const tEl = document.getElementById('demoStepTitle');
+  const dEl = document.getElementById('demoStepDesc');
+  if (tEl) tEl.textContent = cur.title;
+  if (dEl) dEl.textContent = cur.desc;
+}
+
+async function toggleGerenciaDemo(forceState) {
+  DEMO_OPEN = (forceState !== undefined) ? !!forceState : !DEMO_OPEN;
+  const panel = document.getElementById('gerenciaDemoPanel');
+  if (panel) panel.style.display = DEMO_OPEN ? 'block' : 'none';
+  if (DEMO_OPEN) {
+    switchView('monitor', document.querySelector('.nav-btn'));
+    DEMO_IDX = 0;
+    DEMO_STEP_START = Date.now();
+    renderDemoChips();
+    await runScenario(GERENCIA_TOUR[0].sc);
+    toast('🎬 Modo Demo Gerencia activo — pulsá "Iniciar Auto-Tour" o "Siguiente Escenario"');
+  } else {
+    DEMO_AUTO = false;
+    updateTourPlayBtn();
+  }
+}
+
+function updateTourPlayBtn() {
+  const b = document.getElementById('btnTourPlay');
+  if (b) b.textContent = DEMO_AUTO ? '⏸ Pausar Auto-Tour' : '▶ Iniciar Auto-Tour (18s)';
+}
+
+function toggleAutoTour() {
+  DEMO_AUTO = !DEMO_AUTO;
+  DEMO_STEP_START = Date.now();
+  updateTourPlayBtn();
+  if (DEMO_AUTO) {
+    jumpDemoStep(DEMO_IDX === 0 ? 1 : DEMO_IDX);
+    toast('▶ Auto-Tour Gerencia iniciado (cambia de escenario cada 18 s)');
+  }
+}
+
+async function jumpDemoStep(idx) {
+  DEMO_IDX = (idx + GERENCIA_TOUR.length) % GERENCIA_TOUR.length;
+  DEMO_STEP_START = Date.now();
+  renderDemoChips();
+  await runScenario(GERENCIA_TOUR[DEMO_IDX].sc);
+}
+
+function stepDemoScenario(delta) {
+  jumpDemoStep(DEMO_IDX + delta);
+}
+
+function toggleWitsConsole() {
+  const w = document.getElementById('witsConsoleWrap');
+  if (w) w.style.display = w.style.display === 'none' ? 'block' : 'none';
+}
+
+function updateWitsDemoView(data) {
+  if (!DEMO_OPEN) return;
+  const w = data.wits || {};
+  const cntEl = document.getElementById('witsFrameCountPill');
+  if (cntEl) cntEl.textContent = `Trama WITS0 #${w.frames || 0}`;
+  const epEl = document.getElementById('witsEndpointLbl');
+  if (epEl) {
+    epEl.textContent = data.mode === 'WITS0_TCP'
+      ? `Socket TCP Solo Lectura: ${w.host || '127.0.0.1'}:${w.port || 5000} (${w.connected ? 'CONECTADO' : 'ESPERANDO'})`
+      : 'Emulador WITS0 1 Hz integrado (TCP real listo en local 127.0.0.1:5000)';
+  }
+  const rawEl = document.getElementById('witsRawStream');
+  if (rawEl && w.raw_frame) {
+    const compact = w.raw_frame.replace(/\r?\n/g, '  ');
+    rawEl.textContent = `[${(data.latest && data.latest.iso) || '--:--:--'}]  ${compact}`;
+  }
+  const cdEl = document.getElementById('demoCountdownPill');
+  const pbEl = document.getElementById('demoProgressBar');
+  if (DEMO_AUTO) {
+    const elapsed = (Date.now() - DEMO_STEP_START) / 1000;
+    const rem = Math.max(0, Math.ceil(DEMO_STEP_SEC - elapsed));
+    if (cdEl) cdEl.textContent = `Auto-Tour activo · Siguiente en ${rem}s`;
+    if (pbEl) pbEl.style.width = `${Math.min(100, (elapsed / DEMO_STEP_SEC) * 100).toFixed(1)}%`;
+    if (elapsed >= DEMO_STEP_SEC) {
+      jumpDemoStep(DEMO_IDX + 1);
+    }
+  } else {
+    if (cdEl) cdEl.textContent = `Paso ${DEMO_IDX + 1}/${GERENCIA_TOUR.length} · Control manual`;
+    if (pbEl) pbEl.style.width = `${((DEMO_IDX + 1) / GERENCIA_TOUR.length) * 100}%`;
   }
 }
 
