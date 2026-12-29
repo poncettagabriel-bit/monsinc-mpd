@@ -692,6 +692,8 @@
           <button class="sc-btn" data-sc="entubacion_sin_despl" onclick="runScenario('entubacion_sin_despl')">🛢️ EXP-03 Entubando Sin Desplazamiento (Colocar Auxiliar)</button>
           <button class="sc-btn" data-sc="coriolis_tapado" onclick="runScenario('coriolis_tapado')">🌀 EXP-04 Coriolis Tapado (↑ Coriolis Downstream)</button>
           <button class="sc-btn" data-sc="linea_primaria_tapada" onclick="runScenario('linea_primaria_tapada')">🛑 EXP-05 Línea Primaria / Salida RCD (Choke 30 · RCD↑)</button>
+          <button class="sc-btn" data-sc="auxiliar_oscilando" onclick="runScenario('auxiliar_oscilando')">🌊 EXP-06 Bomba Auxiliar Errática (±60 psi en STOOH)</button>
+          <button class="sc-btn" data-sc="spp_washout" onclick="runScenario('spp_washout')">🚨 EXP-07 Caída Directa SPP (−420 psi · Bomba/Washout)</button>
           <button class="sc-btn" data-sc="mpd002_daq_fault" onclick="runScenario('mpd002_daq_fault')">⚡ MPD-002A Falla 6 Sensores DAQ</button>
           <button class="sc-btn" data-sc="mpd002_overpressure" onclick="runScenario('mpd002_overpressure')">💥 MPD-002B Presión Entrampada RCD</button>
           <button class="sc-btn" data-sc="mpd004_hpu_trapped" onclick="runScenario('mpd004_hpu_trapped')">🔋 MPD-004 HPU Williams en Parada</button>
@@ -749,6 +751,7 @@
             <button class="sc-btn" onclick="setCatFilter('ENABLED', this)">🟢 Activos</button>
             <button class="sc-btn" onclick="setCatFilter('2025-2026', this)">🔴 Eventos 2025–2026</button>
             <button class="sc-btn" onclick="setCatFilter('Antecedente 2023-2024', this)">📚 Antecedentes 2023–2024</button>
+            <button class="sc-btn" onclick="setCatFilter('Experiencia Campo', this)">🧠 Experiencia de Campo (EXP)</button>
             <button class="sc-btn" onclick="setCatFilter('Personalizada', this)">⭐ Personalizados</button>
             <button class="sc-btn" onclick="setCatFilter('PENDING', this)">🟡 Pendientes de Calibrar NOV</button>
           </div>
@@ -998,6 +1001,7 @@
             <button class="btn btn-sm" onclick="addCond('delta')">＋ Delta Δ</button>
             <button class="btn btn-sm" onclick="addCond('divergence')">＋ Divergencia A−B</button>
             <button class="btn btn-sm" onclick="addCond('slope')">＋ Tendencia</button>
+            <button class="btn btn-sm" onclick="addCond('oscillation')">＋ Oscilación</button>
           </div>
         </div>
         <div id="advCondsWrap"></div>
@@ -1049,7 +1053,7 @@
 (function () {
   'use strict';
 
-  const SEED_VERSION = '2026-12-29-EXP05-FULL';
+  const SEED_VERSION = '2026-12-29-EXP07-SPP';
   const LS_KEYS = {
     EVENTS: 'monsinc_mpd_events_v1',
     CHANNELS: 'monsinc_mpd_channels_v1',
@@ -1226,6 +1230,54 @@
       sim_scenario: 'linea_primaria_tapada',
       calibration_history: [
         { ts: '2026-12-29 13:27:00', note: 'Creada por experiencia de campo (EXP-05): Choke plano en ~30 psi + RCD subiendo a 50–70+ psi → taponamiento salida lateral RCD / línea primaria por cuttings.' }
+      ]
+    },
+    {
+      id: 'EVT-AUX-01', code: 'EXP-06', name: 'Oscilación errática en Bomba Auxiliar durante sacada (mal cargada / válvula levantada)',
+      origin_group: 'Experiencia Campo', year: '2026', severity: 'ADVERTENCIA', enabled: true,
+      calibration_status: 'CALIBRADA_EXPERTO', detectable_nov: true, op_state: 'CUALQUIERA', logic_mode: 'AND', debounce_s: 4, cooldown_s: 45,
+      summary: 'Durante sacada de herramienta (STOOH) con bomba auxiliar en circuito dinámico aplicando contrapresión (caudal estabilizado típico ~180 gpm entrando y ~180 gpm saliendo por Coriolis), la presión de línea auxiliar oscila erráticamente ±50–70 psi arriba y abajo. Indica bomba mal cargada o falla mecánica (válvula levantada), degradando el control fino del Choke MPD.',
+      cabin_message: 'OSCILACIÓN ERRÁTICA EN BOMBA AUXILIAR (±50–70 psi) — Posible bomba mal cargada o válvula levantada. Constatar carga de bomba y, si está bien cargada, CAMBIAR DE BOMBA para estabilizar presión y trabajar fino con el Choke.',
+      recommended_actions: [
+        'Constatar de inmediato que la bomba auxiliar esté bien cargada (succión, sobrealimentadora y posible entrada de aire).',
+        'Si la bomba está bien cargada y continúa oscilando ±50–70 psi de manera errática, asumir válvula levantada o falla mecánica y CAMBIAR DE BOMBA AUXILIAR.',
+        'Confirmar presión estable en línea auxiliar antes de exigir control fino de contrapresión al Choke durante la sacada.'
+      ],
+      barriers_failed: 'Estabilidad mecánica e hidráulica de bomba auxiliar durante circuito dinámico de viaje/STOOH.',
+      conditions: [
+        { id: 'c1', type: 'oscillation', channel: 'MPD_Linea_Auxiliar', amplitude: 70, min_reversals: 3, min_swing: 15, window_s: 30, scale_note: '0–4000 psi (±50–70 psi errático arriba/abajo; descarta rampas suaves)', label: 'Presión Línea Auxiliar oscila erráticamente (rango ≥ 70 psi, ≥ 3 reversiones en 30 s)' },
+        { id: 'c2', type: 'threshold', channel: 'MPD_Linea_Auxiliar', op: '>=', value: 30, scale_note: '0–4000 psi (línea auxiliar presurizada en servicio)', label: 'Línea Auxiliar activa (≥ 30 psi)' },
+        { id: 'c3', type: 'threshold', channel: 'MPD_Flujo_Salida', op: '>=', value: 80, scale_note: '0–500 gpm (circuito dinámico auxiliar activo, típico ~180 gpm)', label: 'Circuito dinámico activo en Coriolis (≥ 80 gpm)' },
+        { id: 'c4', type: 'threshold', channel: 'Top_Drive_RPM', op: '<=', value: 20, scale_note: '0–250 RPM (sacando herramienta / viaje sin rotación)', label: 'Sin rotación de perforación (RPM ≤ 20 — sacada/circuito auxiliar)' }
+      ],
+      nov_notes: 'Criterio experto de campo (EXP-06): en sacada con auxiliar (~180 gpm In/Out), la oscilación errática ±50–70 psi arriba y abajo distingue una bomba mal cargada o con válvula levantada frente a un cambio intencional de presión/caudal.',
+      sim_scenario: 'auxiliar_oscilando',
+      calibration_history: [
+        { ts: '2026-12-29 13:56:00', note: 'Creada por experiencia de campo (EXP-06): oscilación errática ±50–70 psi en Presión Línea Auxiliar durante sacada (~180 gpm Coriolis) → verificar carga o cambiar de bomba (válvula levantada).' }
+      ]
+    },
+    {
+      id: 'EVT-SPP-01', code: 'EXP-07', name: 'Caída de Presión de Directa (SPP −300 a −500 psi) — Posible pistón pinchado o Washout en sarta',
+      origin_group: 'Experiencia Campo', year: '2026', severity: 'CRITICA', enabled: true,
+      calibration_status: 'CALIBRADA_EXPERTO', detectable_nov: true, op_state: 'CIRCULANDO', logic_mode: 'AND', debounce_s: 5, cooldown_s: 45,
+      summary: 'Perforando con parámetros normales (ej. SPP 4000–4200 psi a 4500 m con peso sobre el trépano), la Presión de Directa (SPP) cae 300–500+ psi manteniendo exactamente los mismos parámetros de bombeo y sin variación en Choke, RCD ni caudal de salida Coriolis. Alerta temprana de falla en bomba de superficie (pistón pinchado) o inicio de WASHOUT en la sarta de perforación.',
+      cabin_message: 'CAÍDA DE PRESIÓN DE DIRECTA (SPP −300 a −500+ psi) CON PARÁMETROS MPD ESTABLES — Posible pistón pinchado en bomba de superficie o WASHOUT EN LA SARTA DE PERFORACIÓN. Chequear bombas de inmediato; si superficie está OK, aplicar protocolo de Washout.',
+      recommended_actions: [
+        'Confirmar que no hubo reducción intencional de SPM/caudal ni descarga de peso sobre trépano (motor de fondo).',
+        'Inspeccionar bombas de lodo en superficie de inmediato (posible pistón pinchado, válvula o camisa).',
+        'Si superficie y bombas están en orden, sospechar WASHOUT en la sarta de perforación: avisar a Perforador y Company Man y aplicar protocolo de detección de washout antes de que parta la sarta.'
+      ],
+      barriers_failed: 'Integridad hidráulica de bomba de lodo de superficie o integridad tubular de la sarta de perforación (washout).',
+      conditions: [
+        { id: 'c1', type: 'delta', channel: 'Presion_Bomba', mode: 'delta_neg', value: 300, window_s: 120, scale_note: '0–7000 psi (ej. 4100 → 3700 psi: caída −300 a −500+ psi)', label: 'Presión de Directa (SPP) cae ≥ 300 psi en ≤ 120 s' },
+        { id: 'c2', type: 'threshold', channel: 'Flujo_Entrada', op: '>=', value: 255, scale_note: '0–700 gpm (≥ 88% caudal turno — descarta bajada de bombas)', label: 'Caudal de entrada sin reducción (Flujo Entrada ≥ 255 gpm)' },
+        { id: 'c3', type: 'threshold', channel: 'MPD_Flujo_Salida', op: '>=', value: 261, scale_note: '0–500 gpm (Coriolis estable — descarta pérdida severa)', label: 'Caudal de salida Coriolis estable (≥ 261 gpm)' },
+        { id: 'c4', type: 'threshold', channel: 'Ganancia_Perdida', op: '>=', value: -1.0, scale_note: '-10 a +10 m³ (PVT sin pérdida — firma aislada en SPP)', label: 'Sin pérdida en PVT (≥ -1.0 m³ — solo afectada la directa)' }
+      ],
+      nov_notes: 'Criterio experto de campo (EXP-07): cae únicamente la presión de directa (SPP −300 a −500 psi) sin variar Choke, RCD ni caudal de salida. Chequear pistón de bomba primero y, si superficie está OK, tratar como posible Washout de sarta.',
+      sim_scenario: 'spp_washout',
+      calibration_history: [
+        { ts: '2026-12-29 13:58:00', note: 'Creada por experiencia de campo (EXP-07): caída de directa (SPP −300 a −500 psi) manteniendo caudal y parámetros MPD sin variación → pistón pinchado en bomba o Washout en sarta.' }
       ]
     },
     {
@@ -1971,6 +2023,31 @@
         const ok = jumped.length >= minCh && refD <= refMax;
         return { matched: ok, score: ok ? 1 : Number(Math.min(0.9, jumped.length / Math.max(1, minCh)).toFixed(2)), detail: `${jumped.length}/${minCh} canales saltaron (${jumped.slice(0, 4).join(', ') || 'ninguno'}); Δ${refCh}=${refD.toFixed(1)}`, label };
       }
+      if (t === 'oscillation') {
+        const win = Number(cond.window_s || 30), reqAmp = Number(cond.amplitude || 70), minRev = Number(cond.min_reversals || 3);
+        const minSwing = Number(cond.min_swing || Math.max(12, reqAmp * 0.22));
+        const pts = this.getPastWindow(cond.channel, win, nowTs);
+        if (pts.length < 6) return { matched: false, score: 0, detail: `${cond.channel}: acumulando ventana oscilación`, label };
+        const vals = pts.map(p => p[1]);
+        const span = Math.max(...vals) - Math.min(...vals);
+        let reversals = 0, lastDir = 0, pivot = vals[0];
+        for (let i = 1; i < vals.length; i++) {
+          const v = vals[i], diff = v - pivot;
+          if (Math.abs(diff) >= minSwing) {
+            const curDir = diff > 0 ? 1 : -1;
+            if (lastDir !== 0 && curDir !== lastDir) reversals++;
+            lastDir = curDir;
+            pivot = v;
+          } else if ((lastDir === 1 && v > pivot) || (lastDir === -1 && v < pivot)) {
+            pivot = v;
+          }
+        }
+        const ok = span >= reqAmp && reversals >= minRev;
+        const ampSc = Math.min(1, span / Math.max(1, reqAmp));
+        const revSc = Math.min(1, reversals / Math.max(1, minRev));
+        const sc = ok ? 1 : Number(Math.min(0.95, ampSc * 0.55 + revSc * 0.45).toFixed(2));
+        return { matched: ok, score: sc, detail: `Oscilación ${cond.channel}: rango ${span.toFixed(1)} (≥${reqAmp}), ${reversals}/${minRev} reversiones en ${win}s`, label };
+      }
       return { matched: false, score: 0, detail: 'tipo no soportado', label };
     }
 
@@ -2006,6 +2083,8 @@
       const priChkMax = Number((bChk + 8.0).toFixed(1));
       const corMaxNoKick = Number((bCor + 4.0).toFixed(1));
       const minFlow = Math.max(80, Math.round(bIn * 0.65));
+      const sppMinFlow = Math.max(100, Math.round(bIn * 0.88));
+      const sppMinCor = Math.max(80, Math.round(bCor - 25));
       const natOff = Math.max(0, Number((bIn - bCor).toFixed(1)));
       const lossDiff = Number((natOff + 25.0).toFixed(1));
 
@@ -2076,6 +2155,16 @@
             }
           }
           ev.cabin_message = `POSIBLE TAPONAMIENTO DE LÍNEA PRIMARIA / SALIDA LATERAL DEL RCD — Presión RCD subió (${bRcd} → ≥${priRcdTrig} psi) mientras Choke permanece plano (~${bChk} psi). Riesgo de sobrepresurizar la cabeza del RCD por cutting.`;
+        } else if (ev.id === 'EVT-SPP-01') {
+          for (const cond of (ev.conditions || [])) {
+            if (cond.channel === 'Flujo_Entrada' && cond.type === 'threshold') {
+              cond.value = sppMinFlow;
+              cond.label = `Caudal de entrada sin reducción (Flujo Entrada ≥ ${sppMinFlow} gpm — 88% turno)`;
+            } else if (cond.channel === 'MPD_Flujo_Salida' && cond.type === 'threshold') {
+              cond.value = sppMinCor;
+              cond.label = `Caudal de salida Coriolis estable (≥ ${sppMinCor} gpm)`;
+            }
+          }
         } else if (ev.id === 'ANT-12') {
           for (const cond of (ev.conditions || [])) {
             if (cond.type === 'divergence' && cond.channel_a === 'Flujo_Entrada') {
@@ -2178,6 +2267,21 @@
         s.MPD_Presion_Choke = noise(bChk, 0.6);
         s.MPD_Presion_RCD = noise(bRcd + 36.0 * p, 1.0);
         this.sourceDetail = `Simulador Cloud · EXP-05 Taponamiento Línea Primaria / Salida Lateral RCD (${Math.round(p * 100)}% — Choke plano / RCD↑)`;
+      } else if (sc === 'auxiliar_oscilando') {
+        s.Top_Drive_RPM = 0;
+        s.Flujo_Entrada = noise(180, 1.5);
+        s.MPD_Flujo_Salida = noise(179.5, 1.8);
+        s.Presion_Bomba = noise(380, 12);
+        s.MPD_Presion_Choke = noise(110, 4.5);
+        s.MPD_Presion_RCD = noise(122, 5.0);
+        s.Altura_Block = Number((4 + (elapsed * 0.45) % 22).toFixed(2));
+        const swing = Math.sin(elapsed * 2.1) * 58 + Math.cos(elapsed * 3.7) * 18;
+        s.MPD_Linea_Auxiliar = Math.max(45, noise(220 + swing, 4));
+        this.sourceDetail = 'Simulador Cloud · EXP-06 Bomba Auxiliar Errática en STOOH (180 gpm · ±60 psi arriba/abajo)';
+      } else if (sc === 'spp_washout') {
+        const p = Math.max(0, Math.min(1, (elapsed - 4) / 8));
+        s.Presion_Bomba = noise(bSpp - 420 * p, 12);
+        this.sourceDetail = `Simulador Cloud · EXP-07 Caída Directa SPP −420 psi (${Math.round(p * 100)}% — Bomba/Washout · MPD estable)`;
       } else if (sc === 'mpd002_daq_fault') {
         if (elapsed >= 4) {
           s.MPD_Presion_RCD = noise(391.2, 1.2);
@@ -3081,7 +3185,7 @@ function renderCatalog() {
   const list = EVENTS.filter(ev => {
     if (CAT_FILTER === 'ENABLED' && !ev.enabled) return false;
     if (CAT_FILTER === 'PENDING' && ev.calibration_status !== 'PENDIENTE_CALIBRAR') return false;
-    if (['2025-2026', 'Antecedente 2023-2024', 'Personalizada'].includes(CAT_FILTER) && ev.origin_group !== CAT_FILTER) return false;
+    if (['2025-2026', 'Antecedente 2023-2024', 'Experiencia Campo', 'Personalizada'].includes(CAT_FILTER) && ev.origin_group !== CAT_FILTER) return false;
     if (q && !(ev.name + ' ' + ev.code + ' ' + (ev.summary || '') + ' ' + (ev.nov_notes || '')).toLowerCase().includes(q)) return false;
     return true;
   });
@@ -3303,6 +3407,12 @@ function renderModalConditions() {
         </select></div>
         <div><label class="fld">Tasa / min</label><input type="number" step="any" value="${c.rate_per_min}" onchange="updCond(${idx},'rate_per_min',Number(this.value))" style="width:100%;" /></div>
         <div><label class="fld">Ventana (s)</label><input type="number" value="${c.window_s||30}" onchange="updCond(${idx},'window_s',Number(this.value))" style="width:100%;" /></div>`;
+    } else if (c.type === 'oscillation') {
+      fields = `
+        <div><label class="fld">Canal</label><select onchange="updCond(${idx},'channel',this.value)" style="width:100%;">${chOptionsHtml(c.channel)}</select></div>
+        <div><label class="fld">Amplitud pico-pico</label><input type="number" step="any" value="${c.amplitude||70}" onchange="updCond(${idx},'amplitude',Number(this.value))" style="width:100%;" /></div>
+        <div><label class="fld">Mín. reversiones</label><input type="number" value="${c.min_reversals||3}" onchange="updCond(${idx},'min_reversals',Number(this.value))" style="width:100%;" /></div>
+        <div><label class="fld">Ventana (s)</label><input type="number" value="${c.window_s||30}" onchange="updCond(${idx},'window_s',Number(this.value))" style="width:100%;" /></div>`;
     } else {
       fields = `<div style="grid-column:1/-1; font-size:12px;">Regla especial <strong>${escapeHtml(c.type)}</strong>: ${escapeHtml(c.label||'')}</div>`;
     }
@@ -3340,6 +3450,7 @@ function addCond(type) {
   if (type === 'delta') EDITING_EVENT.conditions.push({ id, type, channel: 'MPD_Presion_RCD', mode: 'delta_pos', value: 80, window_s: 15, scale_note: '', label: 'Δ MPD-Presión RCD ≥ 80 psi en 15s' });
   if (type === 'divergence') EDITING_EVENT.conditions.push({ id, type, channel_a: 'MPD_Presion_RCD', channel_b: 'MPD_Presion_Choke', mode: 'diff_gt', value: 80, scale_note: '', label: 'RCD − Choke > 80 psi' });
   if (type === 'slope') EDITING_EVENT.conditions.push({ id, type, channel: 'MPD_Presion_RCD', direction: 'up', rate_per_min: 10, window_s: 30, scale_note: '', label: 'Rampa RCD > 10 psi/min' });
+  if (type === 'oscillation') EDITING_EVENT.conditions.push({ id, type, channel: 'MPD_Linea_Auxiliar', amplitude: 70, min_reversals: 3, min_swing: 15, window_s: 30, scale_note: '', label: 'Oscilación errática ≥ 70 psi (≥3 reversiones en 30s)' });
   renderModalConditions();
 }
 
