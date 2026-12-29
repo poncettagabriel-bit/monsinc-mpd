@@ -661,6 +661,7 @@
             <div><label class="fld">Presión RCD / DCD natural (psi)</label><input type="number" step="1" id="blRcd" style="width:100%;" oninput="updateBaselineDerivedPreview()" /></div>
             <div><label class="fld">Paleta Retorno normal (%)</label><input type="number" step="0.5" id="blPaleta" style="width:100%;" oninput="updateBaselineDerivedPreview()" /></div>
             <div><label class="fld">Presión Tacho / Sep (psi)</label><input type="number" step="0.5" id="blSep" style="width:100%;" oninput="updateBaselineDerivedPreview()" /></div>
+            <div><label class="fld">Coriolis Downstream (psi)</label><input type="number" step="1" id="blCorDs" style="width:100%;" oninput="updateBaselineDerivedPreview()" /></div>
             <div><label class="fld">Densidad Lodo (ppg)</label><input type="number" step="0.1" id="blMw" style="width:100%;" oninput="updateBaselineDerivedPreview()" /></div>
             <div><label class="fld">Presión Bomba SPP (psi)</label><input type="number" step="10" id="blSpp" style="width:100%;" oninput="updateBaselineDerivedPreview()" /></div>
             <div><label class="fld">Presión HPU (psi)</label><input type="number" step="5" id="blHpu" style="width:100%;" oninput="updateBaselineDerivedPreview()" /></div>
@@ -687,6 +688,10 @@
         <div class="scenario-bar" id="scenarioBar">
           <button class="sc-btn active" data-sc="normal" onclick="runScenario('normal')">✅ Normal Perforando</button>
           <button class="sc-btn" data-sc="sep_obstruido" onclick="runScenario('sep_obstruido')">🧱 EXP-01 "U" Separador Obstruida (5–7→11 psi · Paleta &lt;10%)</button>
+          <button class="sc-btn" data-sc="choke_mugre" onclick="runScenario('choke_mugre')">🪨 EXP-02 Mugre en Choke (30→46 psi · sin Kick)</button>
+          <button class="sc-btn" data-sc="entubacion_sin_despl" onclick="runScenario('entubacion_sin_despl')">🛢️ EXP-03 Entubando Sin Desplazamiento (Colocar Auxiliar)</button>
+          <button class="sc-btn" data-sc="coriolis_tapado" onclick="runScenario('coriolis_tapado')">🌀 EXP-04 Coriolis Tapado (↑ Coriolis Downstream)</button>
+          <button class="sc-btn" data-sc="linea_primaria_tapada" onclick="runScenario('linea_primaria_tapada')">🛑 EXP-05 Línea Primaria / Salida RCD (Choke 30 · RCD↑)</button>
           <button class="sc-btn" data-sc="mpd002_daq_fault" onclick="runScenario('mpd002_daq_fault')">⚡ MPD-002A Falla 6 Sensores DAQ</button>
           <button class="sc-btn" data-sc="mpd002_overpressure" onclick="runScenario('mpd002_overpressure')">💥 MPD-002B Presión Entrampada RCD</button>
           <button class="sc-btn" data-sc="mpd004_hpu_trapped" onclick="runScenario('mpd004_hpu_trapped')">🔋 MPD-004 HPU Williams en Parada</button>
@@ -1044,7 +1049,7 @@
 (function () {
   'use strict';
 
-  const SEED_VERSION = '2026-12-29-EXP02-BASELINE';
+  const SEED_VERSION = '2026-12-29-EXP05-FULL';
   const LS_KEYS = {
     EVENTS: 'monsinc_mpd_events_v1',
     CHANNELS: 'monsinc_mpd_channels_v1',
@@ -1060,6 +1065,7 @@
     MPD_Presion_RCD: 38,
     MPD_Flujo_Salida_Pct: 40,
     MPD_Presion_Separador: 6.5,
+    MPD_Presion_Coriolis_Downstream: 12,
     Densidad_Lodo_Ent: 14.1,
     Presion_Bomba: 4650,
     MPD_Presion_HPU: 420,
@@ -1088,6 +1094,7 @@
     { id: 'Presion_Bomba', label: 'Presión de Bomba (SPP)', unit: 'psi', scale_min: 0, scale_max: 7000, normal_val: 4650, color: '#ef4444', category: 'Perforación & Pozo', featured: true, aliases: ['Presion de Bomba', 'Presión Bomba', 'Presion_Bomba', 'SPP'] },
     { id: 'Flujo_Entrada', label: 'Flujo de Entrada', unit: 'gpm', scale_min: 0, scale_max: 700, normal_val: 290, color: '#0284c7', category: 'Perforación & Pozo', featured: true, aliases: ['Flujo de Entrada', 'Velocidad Flujo', 'Velocidad_Flujo', 'Flujo_Entrada'] },
     { id: 'MPD_Flujo_Salida', label: 'MPD - Flujo Salida (Coriolis)', unit: 'gpm', scale_min: 0, scale_max: 500, normal_val: 286, color: '#0d9488', category: 'Separador & Retorno', featured: true, aliases: ['MPD-Flujo Salida', 'MPD_Flujo_Salida', 'MPD_Caudal_Coriolis', 'Caudal Coriolis'] },
+    { id: 'MPD_Presion_Coriolis_Downstream', label: 'MPD - Presión Coriolis Downstream', unit: 'psi', scale_min: 0, scale_max: 500, normal_val: 12, color: '#e11d48', category: 'Separador & Retorno', featured: true, aliases: ['MPD-Presion Coriolis Downstream', 'MPD - Presion Coriolis Downstream', 'MPD_Presion_Coriolis_Downstream', 'Presion Coriolis Downstream', 'Presión Coriolis Downstream', 'Coriolis Downstream', 'Downstream Coriolis'] },
     { id: 'MPD_Linea_Auxiliar', label: 'MPD - Presión Línea Auxiliar', unit: 'psi', scale_min: 0, scale_max: 4000, normal_val: 125, color: '#ea580c', category: 'MPD Hidráulica', featured: true, aliases: ['MPD-Linea Auxiliar', 'MPD-Línea Auxiliar', 'MPD_Linea_Auxiliar', 'Linea Auxiliar'] },
     { id: 'Ganancia_Perdida', label: 'Ganancia / Pérdida (PVT)', unit: 'm³', scale_min: -10, scale_max: 10, normal_val: 0, color: '#059669', category: 'Perforación & Pozo', featured: true, aliases: ['Ganancia - Pérdida', 'Gana Pierde MPD', 'Ganancia_Perdida', 'PVT'] },
     { id: 'MPD_Posicion_Choke_A', label: 'MPD - Posición Choke A', unit: '%', scale_min: 0, scale_max: 100, normal_val: 52, color: '#6366f1', category: 'MPD Hidráulica', featured: true, aliases: ['MPD-Posicion Choke A', 'MPD_Posicion_Choke_A', 'Choke A'] },
@@ -1124,6 +1131,101 @@
       calibration_history: [
         { ts: '2026-12-28 22:00:00', note: 'Regla base inicial: Presión Separador 5→10 psi + Flujo Paleta 45→28%.' },
         { ts: '2026-12-29 13:10:00', note: "Calibrada por experiencia de campo (EXP-01): Presión tacho 5–7→10–12+ psi + caída brusca paleta (<10% desde base equipo ~40–42%) con bomba activa → 'U' obstruida por cutting asentado. Acción: PARAR LA BOMBA y chequear todo." }
+      ]
+    },
+    {
+      id: 'EVT-CHK-01', code: 'EXP-02', name: 'Mugre / basura en Choke MPD (picos oscilatorios de presión sin aumento de flujo)',
+      origin_group: 'Experiencia Campo', year: '2026', severity: 'ADVERTENCIA', enabled: true,
+      calibration_status: 'CALIBRADA_EXPERTO', detectable_nov: true, op_state: 'CIRCULANDO', logic_mode: 'AND', debounce_s: 4, cooldown_s: 45,
+      summary: 'Frecuente al largar a perforar/circular tras rotar elementos e instalar Bearing: desde fricción natural (Choke 30–32 psi, máx. 35; RCD 35–40 psi), aparecen picos oscilatorios en Choke (42–50+ psi) y RCD levanta en paralelo por sobrepresurización hacia atrás de la línea primaria, SIN aumento de Coriolis (igual o levemente menor) y sin ganancia PVT. Diferenciado de un Kick (patada de pozo).',
+      cabin_message: 'POSIBLE MUGRE / BASURA EN CHOKE MPD (NO ES KICK) — Picos en Presión Choke (+10 psi) y RCD en paralelo SIN aumento de Coriolis ni ganancia PVT. Evaluar cambio a Choke B y destapar/revisar choke.',
+      recommended_actions: [
+        'Confirmar primero que Coriolis NO aumenta y PVT está plano (descarta Kick / influjo de pozo).',
+        'Evaluar traspaso al Choke de respaldo (Choke B) o apertura/flushing controlado según procedimiento MPD.',
+        'Aislar, despresurizar, destapar y revisar el choke afectado para retirar mugre/basura alojada tras cambio de elementos/Bearing.'
+      ],
+      barriers_failed: 'Limpieza de sólidos/restos de elementos en línea primaria antes del Choke Manifold MPD.',
+      conditions: [
+        { id: 'c1', type: 'transition', channel: 'MPD_Presion_Choke', direction: 'up', from_val: 30, to_val: 40, tolerance_from: 6, window_s: 60, scale_note: '0–2000 psi (fricción natural 30–32 → picos 42–50 psi)', label: 'Presión Choke sube desde fricción natural (30) a ≥40 psi' },
+        { id: 'c2', type: 'transition', channel: 'MPD_Presion_RCD', direction: 'up', from_val: 38, to_val: 46, tolerance_from: 6, window_s: 60, scale_note: '0–2000 psi (línea primaria presurizada hacia atrás hasta RCD)', label: 'Presión RCD levanta en paralelo desde 38 a ≥46 psi' },
+        { id: 'c3', type: 'threshold', channel: 'MPD_Flujo_Salida', op: '<=', value: 290, scale_note: '0–500 gpm (anti-Kick: Coriolis igual o levemente menor)', label: 'Coriolis NO aumenta (≤ 290 gpm — descarta Kick)' },
+        { id: 'c4', type: 'threshold', channel: 'Ganancia_Perdida', op: '<=', value: 0.5, scale_note: '-10 a +10 m³ (anti-Kick: sin ganancia de piletas)', label: 'Sin ganancia PVT (≤ +0.5 m³ — descarta Kick)' },
+        { id: 'c5', type: 'threshold', channel: 'Flujo_Entrada', op: '>=', value: 189, scale_note: '0–700 gpm (bomba activa ≥ 65% caudal turno)', label: 'Bomba activa (Flujo Entrada ≥ 189 gpm)' }
+      ],
+      nov_notes: 'Criterio experto de campo (EXP-02): muy común al iniciar perforación luego de rotar elementos y colocar Bearing. Los picos oscilatorios de 42–50 psi en Choke + RCD sin suba de Coriolis ni paleta distinguen mugre en choke frente a un Kick real.',
+      sim_scenario: 'choke_mugre',
+      calibration_history: [
+        { ts: '2026-12-29 13:22:00', note: 'Creada por experiencia de campo (EXP-02): Choke 30–32→42–50 psi + RCD 38→46–50+ psi con Coriolis igual/leve baja y PVT plano → mugre en choke (NO confundir con Kick).' }
+      ]
+    },
+    {
+      id: 'EVT-ENT-01', code: 'EXP-03', name: 'Sin desplazamiento al bajar cañería / entubando (colocar línea auxiliar)',
+      origin_group: 'Experiencia Campo', year: '2026', severity: 'CRITICA', enabled: true,
+      calibration_status: 'CALIBRADA_EXPERTO', detectable_nov: true, op_state: 'STRIPPING_VIAJE', logic_mode: 'AND', debounce_s: 5, cooldown_s: 45,
+      summary: 'Durante entubación o bajada de herramienta, cada caño que baja debe generar un oleaje positivo en el Coriolis y aumentar el nivel de la pileta de control caño a caño. Si el bloque baja pero el Coriolis permanece en 0 gpm y la pileta de control no aumenta, indica pérdida con riesgo de vaciamiento de columna hidrostática vertical e influjo (kick).',
+      cabin_message: 'SE RECOMIENDA COLOCAR AUXILIAR — Se observa NO desplazamiento desde el pozo al bajar herramienta/cañería (Coriolis en ~0 gpm sin oleaje y pileta de control sin aumento). Posible pérdida con riesgo de caída de columna hidrostática e influjo.',
+      recommended_actions: [
+        'COLOCAR LÍNEA AUXILIAR de inmediato para asegurar pozo lleno y sostener la carga hidrostática vertical.',
+        'Detener la bajada del caño hasta confirmar retorno en Coriolis y nivel estable en la pileta de control.',
+        'Controlar balance de desplazamiento teórico vs. real caño a caño y verificar posible pérdida en formación antes de continuar entubando.'
+      ],
+      barriers_failed: 'Monitoreo activo de desplazamiento caño a caño en pileta de control y Coriolis durante entubación / bajada.',
+      conditions: [
+        { id: 'c1', type: 'delta', channel: 'Altura_Block', mode: 'delta_neg', value: 2.5, window_s: 30, scale_note: '0–40 m (bloque bajando caño/herramienta)', label: 'Bloque descendiendo (ΔAltura ≤ -2.5 m en 30 s — bajando caño)' },
+        { id: 'c2', type: 'threshold', channel: 'MPD_Flujo_Salida', op: '<=', value: 3, scale_note: '0–500 gpm (sin oleaje de lodo en Coriolis)', label: 'Coriolis en cero (≤ 3 gpm — sin oleaje de desplazamiento)' },
+        { id: 'c3', type: 'threshold', channel: 'Ganancia_Perdida', op: '<=', value: 0.15, scale_note: '-10 a +10 m³ (pileta de control sin aumento caño a caño)', label: 'Pileta de control sin aumento (≤ +0.15 m³)' },
+        { id: 'c4', type: 'threshold', channel: 'Flujo_Entrada', op: '<=', value: 25, scale_note: '0–700 gpm (sin bomba principal ni auxiliar activa)', label: 'Sin bomba principal / auxiliar aún activa (≤ 25 gpm)' }
+      ],
+      nov_notes: 'Criterio experto de campo (EXP-03): al bajar cada caño de acero debe verse oleaje en Coriolis y aumento en pileta de control. Si ambos quedan en cero al bajar, el pozo está perdiendo y puede vaciar la hidrostática vertical y patear un influjo.',
+      sim_scenario: 'entubacion_sin_despl',
+      calibration_history: [
+        { ts: '2026-12-29 13:24:00', note: "Creada por experiencia de campo (EXP-03): bajando caño (bloque descendiendo) con Coriolis=0 (sin oleaje) y pileta de control sin aumento → alerta crítica 'Se recomienda colocar auxiliar'." }
+      ]
+    },
+    {
+      id: 'EVT-COR-01', code: 'EXP-04', name: 'Posible Coriolis tapado con mugre (↑ Presión Coriolis Downstream)',
+      origin_group: 'Experiencia Campo', year: '2026', severity: 'CRITICA', enabled: true,
+      calibration_status: 'CALIBRADA_EXPERTO', detectable_nov: true, op_state: 'CIRCULANDO', logic_mode: 'AND', debounce_s: 5, cooldown_s: 45,
+      summary: "Aumento sostenido en el sensor 'Presión Coriolis Downstream' leído directamente desde NOV TOTCO durante perforación/circulación normal: indica acumulación de mugre y posible taponamiento del Coriolis. Base activa y editable para seguir calibrando umbrales y sumando parámetros complementarios.",
+      cabin_message: 'ALARMA CORIOLIS TAPADO — Aumento en Presión Coriolis Downstream (posible obstrucción por mugre en Coriolis). Contrastar caudal Coriolis y preparar bypass/limpieza según procedimiento MPD.',
+      recommended_actions: [
+        'Confirmar aumento sostenido en Presión Coriolis Downstream en pantalla NOV TOTCO y contrastar con Coriolis (gpm).',
+        'Evaluar bypass/derivación controlada del Coriolis o reducción de caudal según procedimiento MPD antes de presurizar hacia atrás.',
+        'Programar limpieza/inspección del Coriolis por mugre acumulada y ajustar umbral exacto según escala real del set.'
+      ],
+      barriers_failed: 'Limpieza/pasaje libre en medidor Coriolis de retorno MPD.',
+      conditions: [
+        { id: 'c1', type: 'transition', channel: 'MPD_Presion_Coriolis_Downstream', direction: 'up', from_val: 12, to_val: 27, tolerance_from: 10, window_s: 60, scale_note: '0–500 psi (base turno + 15 psi — calibrable por pozo)', label: 'Presión Coriolis Downstream aumenta desde base (12) a ≥27 psi' },
+        { id: 'c2', type: 'threshold', channel: 'Flujo_Entrada', op: '>=', value: 189, scale_note: '0–700 gpm (bomba activa ≥ 65% caudal turno)', label: 'Bomba activa (Flujo Entrada ≥ 189 gpm)' }
+      ],
+      nov_notes: "Criterio experto de campo (EXP-04): lectura directa del sensor 'Presión Coriolis Downstream' en NOV TOTCO. Calibrable y ampliable con más parámetros.",
+      sim_scenario: 'coriolis_tapado',
+      calibration_history: [
+        { ts: '2026-12-29 13:26:00', note: 'Creada por experiencia de campo (EXP-04): sensor nuevo Presión Coriolis Downstream en aumento (+15 psi inicial sobre baseline del turno) → alarma Coriolis tapado con mugre.' }
+      ]
+    },
+    {
+      id: 'EVT-PRI-01', code: 'EXP-05', name: 'Posible taponamiento de línea primaria / salida lateral del RCD (cutting)',
+      origin_group: 'Experiencia Campo', year: '2026', severity: 'CRITICA', enabled: true,
+      calibration_status: 'CALIBRADA_EXPERTO', detectable_nov: true, op_state: 'CIRCULANDO', logic_mode: 'AND', debounce_s: 5, cooldown_s: 45,
+      summary: 'Perforando con parámetros normales, la presión del Choke se mantiene estable (~30 psi) mientras la presión del RCD aumenta progresivamente (40→50→60→70+ psi), indicando obstrucción por cuttings en la salida lateral del RCD / línea primaria (aguas arriba del choke) con riesgo de sobrepresurizar la cabeza. Alerta temprana diferenciada de mugre en Choke (EXP-02) y falla DAQ (MPD-002A).',
+      cabin_message: 'POSIBLE TAPONAMIENTO DE LÍNEA PRIMARIA / SALIDA LATERAL DEL RCD — Presión RCD en ascenso progresivo (≥60 psi) mientras Choke sigue plano (~30 psi). Riesgo de sobrepresurizar la cabeza del RCD por cutting.',
+      recommended_actions: [
+        'Contrastar de inmediato MPD-Presión RCD con el HMI MPD y manómetro local de boca de pozo (descartar falla eléctrica DAQ).',
+        'Preparar maniobra preventiva de limpieza/circulación o derivación de línea primaria según procedimiento MPD antes de sobrepresurizar la cabeza/Bearing.',
+        'Si la divergencia RCD − Choke continúa escalando, detener bombeo de forma controlada (NO bombear contra obstrucción cerrada).'
+      ],
+      barriers_failed: 'Limpieza de cuttings en salida lateral del RCD y línea primaria hacia Choke Manifold.',
+      conditions: [
+        { id: 'c1', type: 'divergence', channel_a: 'MPD_Presion_RCD', channel_b: 'MPD_Presion_Choke', mode: 'diff_gt', value: 28, scale_note: '0–2000 psi (ΔP natural + 20 psi — ej. RCD ≥58–60 con Choke en 30 psi)', label: 'Divergencia temprana RCD − Choke > 28 psi (obstrucción antes del Choke)' },
+        { id: 'c2', type: 'transition', channel: 'MPD_Presion_RCD', direction: 'up', from_val: 38, to_val: 60, tolerance_from: 10, window_s: 90, scale_note: '0–2000 psi (RCD sube 30–38 → 60–70+ psi)', label: 'Presión RCD sube desde base (38) a ≥60 psi' },
+        { id: 'c3', type: 'threshold', channel: 'MPD_Presion_Choke', op: '<=', value: 38, scale_note: '0–2000 psi (Choke permanece estable cerca de ~30 psi)', label: 'Presión Choke se mantiene estable (≤ 38 psi — descarta mugre en Choke)' },
+        { id: 'c4', type: 'threshold', channel: 'Flujo_Entrada', op: '>=', value: 189, scale_note: '0–700 gpm (bomba activa ≥ 65% caudal turno)', label: 'Bomba activa (Flujo Entrada ≥ 189 gpm)' }
+      ],
+      nov_notes: 'Criterio experto de campo (EXP-05): si Choke sigue en 30 psi y RCD trepa a 40-50-60-70 psi, la obstrucción por cutting está en la salida lateral del RCD / línea primaria (antes del Choke), sobrepresurizando la cabeza.',
+      sim_scenario: 'linea_primaria_tapada',
+      calibration_history: [
+        { ts: '2026-12-29 13:27:00', note: 'Creada por experiencia de campo (EXP-05): Choke plano en ~30 psi + RCD subiendo a 50–70+ psi → taponamiento salida lateral RCD / línea primaria por cuttings.' }
       ]
     },
     {
@@ -1408,6 +1510,7 @@
     [['choke a', 'apertura choke', 'posicion choke'], 'MPD_Posicion_Choke_A', '%'],
     [['choke', 'sbp', 'contrapresion'], 'MPD_Presion_Choke', 'psi'],
     [['linea auxiliar', 'auxiliar'], 'MPD_Linea_Auxiliar', 'psi'],
+    [['coriolis downstream', 'presion coriolis downstream', 'downstream coriolis', 'presion de downstream'], 'MPD_Presion_Coriolis_Downstream', 'psi'],
     [['coriolis', 'flujo de salida', 'flujo salida', 'caudal de salida'], 'MPD_Flujo_Salida', 'gpm'],
     [['flujo de entrada', 'caudal de entrada', 'velocidad flujo', 'caudal bomba'], 'Flujo_Entrada', 'gpm'],
     [['bomba', 'spp', 'directa', 'standpipe'], 'Presion_Bomba', 'psi'],
@@ -1879,20 +1982,29 @@
       const bRcd = Number(b.MPD_Presion_RCD || 38);
       const bPal = Number(b.MPD_Flujo_Salida_Pct || 40);
       const bSep = Number(b.MPD_Presion_Separador || 6.5);
+      const bCorDs = Number(b.MPD_Presion_Coriolis_Downstream || 12);
       const bMw = Number(b.Densidad_Lodo_Ent || 14.1);
       const bSpp = Number(b.Presion_Bomba || 4650);
       const bHpu = Number(b.MPD_Presion_HPU || 420);
 
       const chMap = {
         Flujo_Entrada: bIn, MPD_Flujo_Salida: bCor, MPD_Presion_Choke: bChk, MPD_Presion_RCD: bRcd,
-        MPD_Flujo_Salida_Pct: bPal, MPD_Presion_Separador: bSep, Densidad_Lodo_Ent: bMw,
-        MPD_Densidad_Salida: bMw, Presion_Bomba: bSpp, MPD_Presion_HPU: bHpu,
+        MPD_Flujo_Salida_Pct: bPal, MPD_Presion_Separador: bSep, MPD_Presion_Coriolis_Downstream: bCorDs,
+        Densidad_Lodo_Ent: bMw, MPD_Densidad_Salida: bMw, Presion_Bomba: bSpp, MPD_Presion_HPU: bHpu,
       };
       for (const ch of this.channels) {
         if (chMap[ch.id] !== undefined) ch.normal_val = chMap[ch.id];
       }
 
       const sepTrig = Number((bSep + 4.0).toFixed(1));
+      const chkTrig = Number((bChk + 10.0).toFixed(1));
+      const rcdTrig = Number((bRcd + 8.0).toFixed(1));
+      const corDsTrig = Number((bCorDs + 15.0).toFixed(1));
+      const natDp = Math.max(0, Number((bRcd - bChk).toFixed(1)));
+      const priDpTrig = Number((natDp + 20.0).toFixed(1));
+      const priRcdTrig = Number((bRcd + 22.0).toFixed(1));
+      const priChkMax = Number((bChk + 8.0).toFixed(1));
+      const corMaxNoKick = Number((bCor + 4.0).toFixed(1));
       const minFlow = Math.max(80, Math.round(bIn * 0.65));
       const natOff = Math.max(0, Number((bIn - bCor).toFixed(1)));
       const lossDiff = Number((natOff + 25.0).toFixed(1));
@@ -1914,6 +2026,56 @@
             }
           }
           ev.cabin_message = `PARAR LA BOMBA — POSIBLE OBSTRUCCIÓN EN LA 'U' DEL SEPARADOR POR CUTTING ASENTADO. Presión del tacho subió (${bSep} → ≥${sepTrig} psi) y paleta cayó bruscamente (<10% desde ${bPal}%) con bomba activa.`;
+        } else if (ev.id === 'EVT-CHK-01') {
+          for (const cond of (ev.conditions || [])) {
+            if (cond.channel === 'MPD_Presion_Choke' && cond.type === 'transition') {
+              cond.from_val = bChk; cond.to_val = chkTrig; cond.tolerance_from = 6;
+              cond.scale_note = `0–2000 psi (base turno ${bChk} → picos ≥${chkTrig} psi)`;
+              cond.label = `Presión Choke sube desde ${bChk} a ≥${chkTrig} psi`;
+            } else if (cond.channel === 'MPD_Presion_RCD' && cond.type === 'transition') {
+              cond.from_val = bRcd; cond.to_val = rcdTrig; cond.tolerance_from = 6;
+              cond.scale_note = `0–2000 psi (base turno ${bRcd} → ≥${rcdTrig} psi en paralelo)`;
+              cond.label = `Presión RCD levanta en paralelo desde ${bRcd} a ≥${rcdTrig} psi`;
+            } else if (cond.channel === 'MPD_Flujo_Salida' && cond.type === 'threshold') {
+              cond.value = corMaxNoKick;
+              cond.label = `Coriolis NO aumenta (≤ ${corMaxNoKick} gpm — descarta Kick)`;
+            } else if (cond.channel === 'Flujo_Entrada' && cond.type === 'threshold') {
+              cond.value = minFlow;
+              cond.label = `Bomba activa (Flujo Entrada ≥ ${minFlow} gpm)`;
+            }
+          }
+          ev.cabin_message = `POSIBLE MUGRE / BASURA EN CHOKE MPD (NO ES KICK) — Picos en Presión Choke (${bChk} → ≥${chkTrig} psi) y RCD (${bRcd} → ≥${rcdTrig} psi) SIN aumento de Coriolis (≤${corMaxNoKick} gpm) ni ganancia PVT. Evaluar Choke B y destapar/revisar.`;
+        } else if (ev.id === 'EVT-COR-01') {
+          for (const cond of (ev.conditions || [])) {
+            if (cond.channel === 'MPD_Presion_Coriolis_Downstream' && cond.type === 'transition') {
+              cond.from_val = bCorDs; cond.to_val = corDsTrig; cond.tolerance_from = 10;
+              cond.scale_note = `0–500 psi (base turno ${bCorDs} → ≥${corDsTrig} psi — calibrable)`;
+              cond.label = `Presión Coriolis Downstream sube de ${bCorDs} a ≥${corDsTrig} psi`;
+            } else if (cond.channel === 'Flujo_Entrada' && cond.type === 'threshold') {
+              cond.value = minFlow;
+              cond.label = `Bomba activa (Flujo Entrada ≥ ${minFlow} gpm)`;
+            }
+          }
+          ev.cabin_message = `ALARMA CORIOLIS TAPADO — Presión Coriolis Downstream en aumento (${bCorDs} → ≥${corDsTrig} psi). Posible obstrucción por mugre en Coriolis; verificar caudal y preparar bypass/limpieza.`;
+        } else if (ev.id === 'EVT-PRI-01') {
+          for (const cond of (ev.conditions || [])) {
+            if (cond.type === 'divergence' && cond.channel_a === 'MPD_Presion_RCD') {
+              cond.value = priDpTrig;
+              cond.scale_note = `0–2000 psi (ΔP natural +${natDp} + 20 psi margen)`;
+              cond.label = `Divergencia temprana RCD − Choke > ${priDpTrig} psi (obstrucción antes del Choke)`;
+            } else if (cond.channel === 'MPD_Presion_RCD' && cond.type === 'transition') {
+              cond.from_val = bRcd; cond.to_val = priRcdTrig; cond.tolerance_from = 10;
+              cond.scale_note = `0–2000 psi (base turno ${bRcd} → ≥${priRcdTrig} psi)`;
+              cond.label = `Presión RCD sube desde base (${bRcd}) a ≥${priRcdTrig} psi`;
+            } else if (cond.channel === 'MPD_Presion_Choke' && cond.type === 'threshold') {
+              cond.value = priChkMax;
+              cond.label = `Presión Choke se mantiene estable (≤ ${priChkMax} psi — descarta mugre en Choke)`;
+            } else if (cond.channel === 'Flujo_Entrada' && cond.type === 'threshold') {
+              cond.value = minFlow;
+              cond.label = `Bomba activa (Flujo Entrada ≥ ${minFlow} gpm)`;
+            }
+          }
+          ev.cabin_message = `POSIBLE TAPONAMIENTO DE LÍNEA PRIMARIA / SALIDA LATERAL DEL RCD — Presión RCD subió (${bRcd} → ≥${priRcdTrig} psi) mientras Choke permanece plano (~${bChk} psi). Riesgo de sobrepresurizar la cabeza del RCD por cutting.`;
         } else if (ev.id === 'ANT-12') {
           for (const cond of (ev.conditions || [])) {
             if (cond.type === 'divergence' && cond.channel_a === 'Flujo_Entrada') {
@@ -1934,6 +2096,11 @@
         rcd_choke_natural_dp_psi: Number((bRcd - bChk).toFixed(1)),
         exp01_sep_trigger_psi: sepTrig,
         exp01_min_flow_gpm: minFlow,
+        exp02_choke_trigger_psi: chkTrig,
+        exp02_rcd_trigger_psi: rcdTrig,
+        exp04_cor_ds_trigger_psi: corDsTrig,
+        exp05_pri_rcd_trigger_psi: priRcdTrig,
+        exp05_pri_dp_trigger_psi: priDpTrig,
         ant12_loss_diff_gpm: lossDiff,
       };
     }
@@ -1944,6 +2111,7 @@
       const bRcd = Number(b.MPD_Presion_RCD ?? 38);
       const bChk = Number(b.MPD_Presion_Choke ?? 30);
       const bSep = Number(b.MPD_Presion_Separador ?? 6.5);
+      const bCorDs = Number(b.MPD_Presion_Coriolis_Downstream ?? 12);
       const bPal = Number(b.MPD_Flujo_Salida_Pct ?? 40);
       const bHpu = Number(b.MPD_Presion_HPU ?? 420);
       const bSpp = Number(b.Presion_Bomba ?? 4650);
@@ -1962,6 +2130,7 @@
       s.Presion_Bomba = noise(bSpp, 18);
       s.Flujo_Entrada = noise(bIn, 1.2);
       s.MPD_Flujo_Salida = noise(bCor, 1.5);
+      s.MPD_Presion_Coriolis_Downstream = noise(bCorDs, 0.4);
       s.MPD_Linea_Auxiliar = noise(125, 1.5);
       s.Ganancia_Perdida = noise(0, 0.08);
       s.MPD_Posicion_Choke_A = noise(52, 0.4);
@@ -1980,6 +2149,35 @@
         s.MPD_Presion_Separador = noise(bSep + 5.2 * p, 0.15);
         s.MPD_Flujo_Salida_Pct = noise(bPal - Math.max(10, bPal - 6.0) * p, 0.45);
         this.sourceDetail = `Simulador Cloud · EXP-01 Obstrucción 'U' Separador por Cutting (${Math.round(p * 100)}%)`;
+      } else if (sc === 'choke_mugre') {
+        const p = Math.max(0, Math.min(1, (elapsed - 4) / 6));
+        const osc = elapsed >= 4 ? Math.sin(elapsed * 1.4) * 3.2 : 0;
+        s.MPD_Presion_Choke = noise(bChk + 15.0 * p + osc * p, 0.8);
+        s.MPD_Presion_RCD = noise(bRcd + 13.5 * p + osc * p, 0.9);
+        s.MPD_Flujo_Salida = noise(bCor - 3.5 * p, 1.0);
+        s.MPD_Flujo_Salida_Pct = noise(bPal - 1.2 * p, 0.5);
+        s.Ganancia_Perdida = noise(0, 0.05);
+        this.sourceDetail = `Simulador Cloud · EXP-02 Mugre en Choke MPD (${Math.round(p * 100)}% — picos oscilatorios sin Kick)`;
+      } else if (sc === 'entubacion_sin_despl') {
+        s.Flujo_Entrada = 0; s.Presion_Bomba = 0; s.Top_Drive_RPM = 0;
+        s.MPD_Flujo_Salida = Math.max(0, noise(0.2, 0.2));
+        s.MPD_Flujo_Salida_Pct = 0;
+        s.MPD_Presion_Separador = noise(1.2, 0.1);
+        s.MPD_Presion_Choke = noise(8, 0.3);
+        s.MPD_Presion_RCD = noise(12, 0.4);
+        s.Ganancia_Perdida = noise(-0.05, 0.03);
+        s.Altura_Block = Number(Math.max(2, 26 - (elapsed * 0.55) % 22).toFixed(2));
+        this.sourceDetail = 'Simulador Cloud · EXP-03 Entubando sin Desplazamiento (Coriolis 0 / Pileta sin aumento → Colocar Auxiliar)';
+      } else if (sc === 'coriolis_tapado') {
+        const p = Math.max(0, Math.min(1, (elapsed - 4) / 8));
+        s.MPD_Presion_Coriolis_Downstream = noise(bCorDs + 26.0 * p, 0.7);
+        s.MPD_Flujo_Salida = noise(bCor - 12.0 * p, 1.5);
+        this.sourceDetail = `Simulador Cloud · EXP-04 Coriolis Tapado con Mugre (${Math.round(p * 100)}% — ↑ Presión Coriolis Downstream)`;
+      } else if (sc === 'linea_primaria_tapada') {
+        const p = Math.max(0, Math.min(1, (elapsed - 4) / 9));
+        s.MPD_Presion_Choke = noise(bChk, 0.6);
+        s.MPD_Presion_RCD = noise(bRcd + 36.0 * p, 1.0);
+        this.sourceDetail = `Simulador Cloud · EXP-05 Taponamiento Línea Primaria / Salida Lateral RCD (${Math.round(p * 100)}% — Choke plano / RCD↑)`;
       } else if (sc === 'mpd002_daq_fault') {
         if (elapsed >= 4) {
           s.MPD_Presion_RCD = noise(391.2, 1.2);
@@ -2156,8 +2354,9 @@
         });
       }
 
-      // Suppress false overflow when DAQ fault fires
+      // Suppress false overflow / false primary plugging when DAQ common-mode electrical fault fires
       if (this.activeAlarms['MPD-002A'] && this.activeAlarms['ANT-04']) delete this.activeAlarms['ANT-04'];
+      if (this.activeAlarms['MPD-002A'] && this.activeAlarms['EVT-PRI-01']) delete this.activeAlarms['EVT-PRI-01'];
       const sevRank = { CRITICA: 0, ADVERTENCIA: 1, INFORMATIVA: 2 };
       const sortedAlarms = Object.values(this.activeAlarms).sort((a, b) =>
         (a.acknowledged ? 1 : 0) - (b.acknowledged ? 1 : 0)
@@ -3416,6 +3615,7 @@ function fillBaselineInputs(sb) {
   setV('blRcd', sb.MPD_Presion_RCD ?? 38);
   setV('blPaleta', sb.MPD_Flujo_Salida_Pct ?? 40);
   setV('blSep', sb.MPD_Presion_Separador ?? 6.5);
+  setV('blCorDs', sb.MPD_Presion_Coriolis_Downstream ?? 12);
   setV('blMw', sb.Densidad_Lodo_Ent ?? 14.1);
   setV('blSpp', sb.Presion_Bomba ?? 4650);
   setV('blHpu', sb.MPD_Presion_HPU ?? 420);
@@ -3424,18 +3624,25 @@ function fillBaselineInputs(sb) {
 
 function updateBaselineDerivedPreview() {
   const g = id => Number(document.getElementById(id)?.value || 0);
-  const bIn = g('blFlowIn'), bCor = g('blCoriolis'), bChk = g('blChoke'), bRcd = g('blRcd'), bPal = g('blPaleta'), bSep = g('blSep');
+  const bIn = g('blFlowIn'), bCor = g('blCoriolis'), bChk = g('blChoke'), bRcd = g('blRcd'), bPal = g('blPaleta'), bSep = g('blSep'), bCorDs = g('blCorDs');
   const off = (bCor - bIn).toFixed(1);
   const dp = (bRcd - bChk).toFixed(1);
   const sepTrig = (bSep + 4.0).toFixed(1);
+  const chkTrig = (bChk + 10.0).toFixed(1);
+  const rcdTrig = (bRcd + 8.0).toFixed(1);
+  const corDsTrig = (bCorDs + 15.0).toFixed(1);
+  const priRcdTrig = (bRcd + 22.0).toFixed(1);
   const minFlow = Math.max(80, Math.round(bIn * 0.65));
   const lossDiff = (Math.max(0, bIn - bCor) + 25).toFixed(1);
   const box = document.getElementById('baselineDerivedBox');
   if (box) {
     box.innerHTML = `
-      <span>🔹 <strong>Offset Coriolis natural:</strong> ${Number(off) >= 0 ? '+' : ''}${off} gpm <em>(normal — pérdida alerta > ${lossDiff} gpm)</em></span>
-      <span>🔹 <strong>ΔP natural RCD−Choke:</strong> ${Number(dp) >= 0 ? '+' : ''}${dp} psi</span>
-      <span>🔹 <strong>Auto-disparo EXP-01 ("U" Obstruida):</strong> Tacho ≥ <strong>${sepTrig} psi</strong> + Paleta ≤ <strong>10%</strong> (desde ${bPal}%) con Q ≥ <strong>${minFlow} gpm</strong></span>`;
+      <span>🔹 <strong>Offset Coriolis:</strong> ${Number(off) >= 0 ? '+' : ''}${off} gpm <em>(pérdida > ${lossDiff})</em></span>
+      <span>🔹 <strong>ΔP RCD−Choke:</strong> ${Number(dp) >= 0 ? '+' : ''}${dp} psi</span>
+      <span>🔹 <strong>EXP-01 ("U"):</strong> Tacho ≥ <strong>${sepTrig}</strong> + Paleta ≤ <strong>10%</strong></span>
+      <span>🔹 <strong>EXP-02 (Choke):</strong> Choke ≥ <strong>${chkTrig}</strong> + RCD ≥ <strong>${rcdTrig}</strong></span>
+      <span>🔹 <strong>EXP-04 (Coriolis):</strong> DS ≥ <strong>${corDsTrig} psi</strong></span>
+      <span>🔹 <strong>EXP-05 (Primaria):</strong> RCD ≥ <strong>${priRcdTrig}</strong> con Choke ~${bChk}</span>`;
   }
 }
 
@@ -3460,6 +3667,7 @@ function captureLiveAsBaseline() {
     MPD_Presion_RCD: Math.round(v.MPD_Presion_RCD ?? 38),
     MPD_Flujo_Salida_Pct: Number((v.MPD_Flujo_Salida_Pct ?? 40).toFixed(1)),
     MPD_Presion_Separador: Number((v.MPD_Presion_Separador ?? 6.5).toFixed(1)),
+    MPD_Presion_Coriolis_Downstream: Number((v.MPD_Presion_Coriolis_Downstream ?? 12).toFixed(1)),
     Densidad_Lodo_Ent: Number((v.Densidad_Lodo_Ent ?? 14.1).toFixed(2)),
     Presion_Bomba: Math.round(v.Presion_Bomba ?? 4650),
     MPD_Presion_HPU: Math.round(v.MPD_Presion_HPU ?? 420),
@@ -3476,6 +3684,7 @@ async function saveShiftBaseline(resetDefault) {
     MPD_Presion_RCD: g('blRcd'),
     MPD_Flujo_Salida_Pct: g('blPaleta'),
     MPD_Presion_Separador: g('blSep'),
+    MPD_Presion_Coriolis_Downstream: g('blCorDs'),
     Densidad_Lodo_Ent: g('blMw'),
     Presion_Bomba: g('blSpp'),
     MPD_Presion_HPU: g('blHpu'),
