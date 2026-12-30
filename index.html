@@ -540,9 +540,213 @@
     transition: all 0.2s;
   }
   .toast.show { opacity: 1; transform: translateY(0); }
+
+  /* ================= EXECUTIVE CLEAN VIEW (VISTA GERENCIA) ================= */
+  body.exec-mode #shiftBaselineCard,
+  body.exec-mode #radarCard,
+  body.exec-mode #chartChips,
+  body.exec-mode #manualSlidersBtnGroup,
+  body.exec-mode .sc-extra { display: none !important; }
+  body.exec-mode #extraScenariosWrap.open { display: flex !important; }
+  body.exec-mode .grid-main { grid-template-columns: 1fr !important; }
+  body.exec-mode .kpi-grid {
+    grid-template-columns: repeat(4, minmax(0, 1fr)) !important;
+    gap: 14px !important;
+  }
+  @media (max-width: 980px) {
+    body.exec-mode .kpi-grid { grid-template-columns: repeat(2, minmax(0, 1fr)) !important; }
+  }
+  body.exec-mode .kpi-card {
+    padding: 18px 20px !important;
+    border-radius: 14px !important;
+    box-shadow: 0 4px 16px rgba(15, 41, 74, 0.07) !important;
+  }
+  body.exec-mode .kpi-val { font-size: 36px !important; margin: 4px 0 6px !important; }
+  body.exec-mode .kpi-scale { display: none !important; }
+  body.exec-mode .kpi-sub-exec { display: block !important; font-size: 12px; color: var(--muted); font-weight: 600; margin-top: 4px; }
+  .kpi-sub-exec { display: none; }
+  body.exec-mode .exec-flow-strip { display: flex !important; }
+  .exec-flow-strip {
+    display: none;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 12px;
+    padding: 10px 16px;
+    margin-bottom: 12px;
+    border-radius: 10px;
+    background: var(--panel);
+    border: 1px solid var(--border);
+    font-size: 12.5px;
+    color: var(--muted);
+  }
+  .exec-flow-strip strong { color: var(--text); }
+  body.exec-mode .sc-btn-hero {
+    padding: 10px 14px !important;
+    font-size: 13px !important;
+    font-weight: 800 !important;
+    border-radius: 10px !important;
+  }
+
+  /* ================= FULL-SCREEN AUDIOVISUAL ALARM OVERLAY ================= */
+  .fs-alarm-overlay {
+    position: fixed;
+    inset: 0;
+    z-index: 9999;
+    display: none;
+    flex-direction: column;
+    justify-content: center;
+    align-items: center;
+    padding: 28px;
+    color: #FFFFFF;
+    text-align: center;
+    backdrop-filter: blur(8px);
+    overflow-y: auto;
+  }
+  .fs-alarm-overlay.open { display: flex; }
+  .fs-alarm-overlay.sev-CRITICA {
+    background: radial-gradient(circle at 50% 35%, rgba(220, 38, 38, 0.96) 0%, rgba(127, 29, 29, 0.98) 65%, rgba(45, 10, 10, 0.99) 100%);
+    animation: fsPulseRed 1.3s ease-in-out infinite;
+  }
+  .fs-alarm-overlay.sev-ADVERTENCIA {
+    background: radial-gradient(circle at 50% 35%, rgba(217, 119, 6, 0.96) 0%, rgba(146, 64, 14, 0.98) 65%, rgba(69, 26, 3, 0.99) 100%);
+    animation: fsPulseAmber 1.6s ease-in-out infinite;
+  }
+  @keyframes fsPulseRed {
+    0%, 100% { box-shadow: inset 0 0 0 10px rgba(247, 216, 48, 0.95), inset 0 0 80px rgba(254, 202, 202, 0.35); }
+    50% { box-shadow: inset 0 0 0 18px rgba(255, 255, 255, 0.95), inset 0 0 120px rgba(247, 216, 48, 0.45); }
+  }
+  @keyframes fsPulseAmber {
+    0%, 100% { box-shadow: inset 0 0 0 10px rgba(247, 216, 48, 0.95), inset 0 0 70px rgba(254, 243, 199, 0.28); }
+    50% { box-shadow: inset 0 0 0 16px rgba(255, 255, 255, 0.9), inset 0 0 100px rgba(247, 216, 48, 0.38); }
+  }
+  .fs-alarm-box {
+    max-width: 980px;
+    width: 100%;
+    background: rgba(10, 18, 32, 0.44);
+    border: 2px solid rgba(255, 255, 255, 0.32);
+    border-radius: 22px;
+    padding: 28px 34px;
+    box-shadow: 0 28px 80px rgba(0, 0, 0, 0.55);
+  }
+  .fs-beacon {
+    font-size: 64px;
+    line-height: 1;
+    display: inline-block;
+    animation: fsBounce 0.9s ease-in-out infinite;
+    margin-bottom: 10px;
+  }
+  @keyframes fsBounce {
+    0%, 100% { transform: scale(1); }
+    50% { transform: scale(1.16); }
+  }
+  .fs-badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    padding: 6px 16px;
+    border-radius: 999px;
+    background: rgba(0, 0, 0, 0.42);
+    border: 1.5px solid #F7D830;
+    color: #F7D830;
+    font-weight: 900;
+    font-size: 13px;
+    letter-spacing: 1px;
+    text-transform: uppercase;
+    margin-bottom: 12px;
+  }
+  .fs-title {
+    font-size: clamp(26px, 3.6vw, 44px);
+    font-weight: 900;
+    line-height: 1.12;
+    letter-spacing: -0.5px;
+    color: #FFFFFF;
+    text-shadow: 0 4px 18px rgba(0, 0, 0, 0.45);
+    margin: 4px 0 12px;
+  }
+  .fs-sub {
+    font-size: clamp(15px, 1.6vw, 19px);
+    color: rgba(255, 255, 255, 0.93);
+    line-height: 1.4;
+    max-width: 820px;
+    margin: 0 auto 18px;
+  }
+  .fs-metrics {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+    gap: 12px;
+    margin: 16px 0 18px;
+  }
+  .fs-metric-card {
+    background: rgba(15, 23, 42, 0.72);
+    border: 2px solid rgba(255, 255, 255, 0.25);
+    border-radius: 14px;
+    padding: 14px 16px;
+  }
+  .fs-metric-lbl { font-size: 11.5px; text-transform: uppercase; letter-spacing: 0.6px; color: #CBD5E1; font-weight: 800; }
+  .fs-metric-val { font-size: 32px; font-weight: 900; color: #F7D830; margin-top: 4px; }
+  .fs-metric-note { font-size: 12px; color: #E2E8F0; margin-top: 3px; }
+  .fs-action-box {
+    background: #F7D830;
+    color: #0F172A;
+    border-radius: 14px;
+    padding: 16px 22px;
+    text-align: left;
+    margin: 16px 0 22px;
+    box-shadow: 0 10px 30px rgba(0, 0, 0, 0.35);
+  }
+  .fs-action-box .fs-act-hd {
+    font-size: 12px;
+    font-weight: 900;
+    letter-spacing: 0.8px;
+    text-transform: uppercase;
+    margin-bottom: 6px;
+    color: #7C2D12;
+  }
+  .fs-action-box .fs-act-main {
+    font-size: clamp(17px, 2vw, 23px);
+    font-weight: 900;
+    line-height: 1.25;
+  }
+  .fs-action-box ul {
+    margin: 8px 0 0 18px;
+    padding: 0;
+    font-size: 13.5px;
+    font-weight: 700;
+    line-height: 1.45;
+  }
+  .fs-btns {
+    display: flex;
+    justify-content: center;
+    flex-wrap: wrap;
+    gap: 12px;
+  }
+  .fs-btn-primary {
+    background: #FFFFFF;
+    color: #0F172A;
+    border: none;
+    border-radius: 12px;
+    padding: 14px 26px;
+    font-size: 15px;
+    font-weight: 900;
+    cursor: pointer;
+    box-shadow: 0 8px 24px rgba(0,0,0,0.35);
+  }
+  .fs-btn-primary:hover { transform: translateY(-1px); background: #F8FAFC; }
+  .fs-btn-sec {
+    background: rgba(15, 23, 42, 0.72);
+    color: #FFFFFF;
+    border: 1.5px solid rgba(255,255,255,0.45);
+    border-radius: 12px;
+    padding: 14px 20px;
+    font-size: 14px;
+    font-weight: 800;
+    cursor: pointer;
+  }
+  .fs-btn-sec:hover { background: rgba(15, 23, 42, 0.92); }
 </style>
 </head>
-<body>
+<body class="exec-mode">
 <div class="app-shell">
   <!-- SIDEBAR DLS ARCHER -->
   <aside class="sidebar">
@@ -616,6 +820,7 @@
       </div>
 
       <div style="display:flex; flex-wrap:wrap; gap:7px; align-items:center;">
+        <button class="btn btn-blue" id="btnExecToggle" onclick="toggleExecMode()" title="Alternar entre pantalla limpia para Gerencia y pantalla técnica completa">🔧 Ver Vista Ingeniería</button>
         <button class="btn btn-gold" id="btnGerenciaDemo" onclick="toggleGerenciaDemo()" title="Abrir presentación ejecutiva con Feed WITS0 en vivo y tour guiado de 10 escenarios">🎬 Demo Gerencia (WITS0)</button>
         <select id="modeSelect" onchange="changeMode(this.value)" title="Seleccionar fuente de datos NOV TOTCO">
           <option value="SIMULADOR">🧪 Simulador Interactivo 1 Hz</option>
@@ -623,7 +828,7 @@
           <option value="EN_VIVO_NOV">📡 NOV TOTCO En Vivo (Solo Lectura)</option>
           <option value="REPLAY_NOV">📼 Replay Archivo NOV (.xlsx/.csv)</option>
         </select>
-        <button class="btn" id="btnSound" onclick="toggleSound()" title="Alarma sonora en cabina">🔊 Sonido ON</button>
+        <button class="btn" id="btnSound" onclick="toggleSound()" title="Alarma sonora y voz en cabina">🔊 Audio ON</button>
         <button class="btn" id="btnInhibit" onclick="toggleInhibit()" title="Inhibir temporalmente durante prueba de presión">⏸️ Prueba Presión</button>
       </div>
     </div>
@@ -723,32 +928,50 @@
       <!-- SIMULATOR / QUICK TEST BAR -->
       <div id="simControlCard" class="card" style="border-left:5px solid var(--gold);">
         <div class="card-head">
-          <h3>🧪 Banco de Pruebas en Vivo — Escenarios de Incidentes Estudiados + Calibración Manual</h3>
-          <div style="display:flex; gap:6px; align-items:center;">
+          <h3>🧪 Simular Suceso en Vivo — Probar Alerta Audiovisual a Pantalla Completa</h3>
+          <div id="manualSlidersBtnGroup" style="display:flex; gap:6px; align-items:center;">
             <button class="btn btn-sm" onclick="toggleSliders()">🎚️ Mostrar / Ocultar Sliders Manuales</button>
             <button class="btn btn-sm" onclick="clearOverrides()">↺ Resetear Sliders</button>
           </div>
+          <button class="btn btn-sm" id="btnMoreScenarios" onclick="toggleExtraScenarios()" style="display:none;">＋ Más escenarios (+6)</button>
         </div>
         <div class="scenario-bar" id="scenarioBar">
-          <button class="sc-btn active" data-sc="normal" onclick="runScenario('normal')">✅ Normal Perforando</button>
-          <button class="sc-btn" data-sc="sep_obstruido" onclick="runScenario('sep_obstruido')">🧱 EXP-01 "U" Separador Obstruida (5–7→11 psi · Paleta &lt;10%)</button>
-          <button class="sc-btn" data-sc="choke_mugre" onclick="runScenario('choke_mugre')">🪨 EXP-02 Mugre en Choke (30→46 psi · sin Kick)</button>
-          <button class="sc-btn" data-sc="entubacion_sin_despl" onclick="runScenario('entubacion_sin_despl')">🛢️ EXP-03 Entubando Sin Desplazamiento (Colocar Auxiliar)</button>
-          <button class="sc-btn" data-sc="coriolis_tapado" onclick="runScenario('coriolis_tapado')">🌀 EXP-04 Coriolis Tapado (↑ Coriolis Downstream)</button>
-          <button class="sc-btn" data-sc="linea_primaria_tapada" onclick="runScenario('linea_primaria_tapada')">🛑 EXP-05 Línea Primaria / Salida RCD (Choke 30 · RCD↑)</button>
-          <button class="sc-btn" data-sc="auxiliar_oscilando" onclick="runScenario('auxiliar_oscilando')">🌊 EXP-06 Bomba Auxiliar Errática (±60 psi en STOOH)</button>
-          <button class="sc-btn" data-sc="spp_washout" onclick="runScenario('spp_washout')">🚨 EXP-07 Caída Directa SPP (−420 psi · Bomba/Washout)</button>
-          <button class="sc-btn" data-sc="mpd002_daq_fault" onclick="runScenario('mpd002_daq_fault')">⚡ MPD-002A Falla 6 Sensores DAQ</button>
-          <button class="sc-btn" data-sc="mpd002_overpressure" onclick="runScenario('mpd002_overpressure')">💥 MPD-002B Presión Entrampada RCD</button>
-          <button class="sc-btn" data-sc="mpd004_hpu_trapped" onclick="runScenario('mpd004_hpu_trapped')">🔋 MPD-004 HPU Williams en Parada</button>
-          <button class="sc-btn" data-sc="ant04_rebalse" onclick="runScenario('ant04_rebalse')">🌊 ANT-04 Rebalse Separador</button>
-          <button class="sc-btn" data-sc="ant12_perdida" onclick="runScenario('ant12_perdida')">📉 ANT-12 Pérdida Circulación</button>
-          <button class="sc-btn" data-sc="ant13_depressurization" onclick="runScenario('ant13_depressurization')">💨 ANT-13 Despresurización Anular</button>
+          <button class="sc-btn sc-btn-hero active" data-sc="normal" onclick="runScenario('normal')">✅ Operación Normal</button>
+          <button class="sc-btn sc-btn-hero" data-sc="sep_obstruido" onclick="runScenario('sep_obstruido')">🧱 Separador Obstruido ("U")</button>
+          <button class="sc-btn sc-btn-hero" data-sc="choke_mugre" onclick="runScenario('choke_mugre')">🪨 Mugre en Choke (NO es Kick)</button>
+          <button class="sc-btn sc-btn-hero" data-sc="linea_primaria_tapada" onclick="runScenario('linea_primaria_tapada')">🛑 Línea Primaria / RCD Tapada</button>
+          <button class="sc-btn sc-btn-hero" data-sc="entubacion_sin_despl" onclick="runScenario('entubacion_sin_despl')">🛢️ Entubando Sin Desplazamiento</button>
+          <button class="sc-btn sc-btn-hero" data-sc="spp_washout" onclick="runScenario('spp_washout')">🚨 Caída SPP (Bomba / Washout)</button>
+          <button class="sc-btn sc-extra" data-sc="coriolis_tapado" onclick="runScenario('coriolis_tapado')">🌀 EXP-04 Coriolis Tapado (↑ Downstream)</button>
+          <button class="sc-btn sc-extra" data-sc="auxiliar_oscilando" onclick="runScenario('auxiliar_oscilando')">🌊 EXP-06 Bomba Auxiliar Errática</button>
+          <button class="sc-btn sc-extra" data-sc="mpd002_daq_fault" onclick="runScenario('mpd002_daq_fault')">⚡ MPD-002A Falla 6 Sensores DAQ</button>
+          <button class="sc-btn sc-extra" data-sc="mpd002_overpressure" onclick="runScenario('mpd002_overpressure')">💥 MPD-002B Presión Entrampada RCD</button>
+          <button class="sc-btn sc-extra" data-sc="mpd004_hpu_trapped" onclick="runScenario('mpd004_hpu_trapped')">🔋 MPD-004 HPU Williams en Parada</button>
+          <button class="sc-btn sc-extra" data-sc="ant04_rebalse" onclick="runScenario('ant04_rebalse')">🌊 ANT-04 Rebalse Separador</button>
+          <button class="sc-btn sc-extra" data-sc="ant12_perdida" onclick="runScenario('ant12_perdida')">📉 ANT-12 Pérdida Circulación</button>
+          <button class="sc-btn sc-extra" data-sc="ant13_depressurization" onclick="runScenario('ant13_depressurization')">💨 ANT-13 Despresurización Anular</button>
+        </div>
+        <div id="extraScenariosWrap" style="display:none; flex-wrap:wrap; gap:6px; margin-top:8px; padding-top:8px; border-top:1px dashed var(--border);">
+          <button class="sc-btn" data-sc="coriolis_tapado" onclick="runScenario('coriolis_tapado')">🌀 Coriolis Tapado (↑ Downstream)</button>
+          <button class="sc-btn" data-sc="auxiliar_oscilando" onclick="runScenario('auxiliar_oscilando')">🌊 Bomba Auxiliar Errática (STOOH)</button>
+          <button class="sc-btn" data-sc="mpd002_daq_fault" onclick="runScenario('mpd002_daq_fault')">⚡ Caso Real: Falla Sensores DAQ NOV</button>
+          <button class="sc-btn" data-sc="mpd004_hpu_trapped" onclick="runScenario('mpd004_hpu_trapped')">🔋 Caso Real: HPU Williams en Parada</button>
+          <button class="sc-btn" data-sc="ant04_rebalse" onclick="runScenario('ant04_rebalse')">🌊 Rebalse Separador</button>
+          <button class="sc-btn" data-sc="ant12_perdida" onclick="runScenario('ant12_perdida')">📉 Pérdida de Circulación</button>
         </div>
         <div id="manualSlidersWrap" style="display:none; margin-top:10px; padding-top:10px; border-top:1px dashed var(--border);">
           <div style="font-size:11.5px; color:var(--muted); margin-bottom:6px;">Mové cualquier sensor NOV manualmente para comprobar el disparo temprano de alarmas en vivo:</div>
           <div class="slider-grid" id="manualSlidersGrid"></div>
         </div>
+      </div>
+
+      <!-- EXECUTIVE COMPACT SUMMARY STRIP (ONLY VISIBLE IN VISTA GERENCIA) -->
+      <div id="execFlowStrip" class="exec-flow-strip">
+        <span>💧 <strong>Caudal Entrada:</strong> <span id="exFlowIn">--</span> gpm</span>
+        <span>🔄 <strong>Coriolis Salida:</strong> <span id="exFlowOut">--</span> gpm</span>
+        <span>⚡ <strong>Presión Bomba (SPP):</strong> <span id="exSpp">--</span> psi</span>
+        <span>🌀 <strong>Coriolis Downstream:</strong> <span id="exCorDs">--</span> psi</span>
+        <span>🛡️ <strong>Vigilancia:</strong> <span id="exRulesCnt">13</span> sucesos activos (Solo Lectura)</span>
       </div>
 
       <!-- KPI GRID -->
@@ -758,14 +981,14 @@
       <div class="grid-main">
         <div class="card">
           <div class="card-head">
-            <h3>📈 Tendencias NOV TOTCO en Tiempo Real (Escala Normalizada por Rango NOV)</h3>
-            <span style="font-size:11px; color:var(--muted);">Hacé clic en los canales para mostrar / ocultar curvas</span>
+            <h3>📈 Tendencias Clave en Tiempo Real (NOV TOTCO)</h3>
+            <span style="font-size:11px; color:var(--muted);" id="chartSubLbl">Curvas principales: Presión RCD · Choke · Separador · Paleta</span>
           </div>
           <div class="ch-chips" id="chartChips"></div>
           <canvas id="liveChart"></canvas>
         </div>
 
-        <div class="card">
+        <div class="card" id="radarCard">
           <div class="card-head">
             <h3>🎯 Radar de Reglas Activas en Vivo</h3>
             <span id="radarCountPill" class="pill pill-info">0 activas</span>
@@ -1090,6 +1313,27 @@
 </div>
 
 <div class="toast" id="toast"></div>
+
+<!-- FULL-SCREEN AUDIOVISUAL ALARM OVERLAY -->
+<div id="fullAlarmOverlay" class="fs-alarm-overlay" role="alertdialog" aria-modal="true">
+  <div class="fs-alarm-box">
+    <div class="fs-beacon" id="fsAlarmIcon">🚨</div>
+    <div><span class="fs-badge" id="fsAlarmBadge">DLS ARCHER · MONSINC MPD · ALERTA CRÍTICA EN CABINA</span></div>
+    <h1 class="fs-title" id="fsAlarmTitle">ALARMA ACTIVA</h1>
+    <div class="fs-sub" id="fsAlarmSub"></div>
+    <div class="fs-metrics" id="fsAlarmMetrics"></div>
+    <div class="fs-action-box">
+      <div class="fs-act-hd">⚡ ACCIÓN INMEDIATA RECOMENDADA PARA CABINA MPD</div>
+      <div class="fs-act-main" id="fsAlarmPrimaryAction"></div>
+      <ul id="fsAlarmMoreActions"></ul>
+    </div>
+    <div class="fs-btns">
+      <button class="fs-btn-primary" onclick="ackFullScreenAlarm()">✅ Reconocer en Cabina y Ver Curvas</button>
+      <button class="fs-btn-sec" id="fsMuteBtn" onclick="muteFullScreenAudio()">🔇 Silenciar Sirena y Voz</button>
+      <button class="fs-btn-sec" onclick="returnNormalFromOverlay()">↺ Volver a Operación Normal</button>
+    </div>
+  </div>
+</div>
 
 <script>
 /* MONSINC MPD — Client-Side Autonomous Engine for Netlify + Local Hybrid Bridge
@@ -2819,7 +3063,17 @@ let SOUND_ON = true;
 let LAST_SOUND_TS = 0;
 let AUDIO_CTX = null;
 let CAT_FILTER = 'ALL';
-let SELECTED_CHART_CHANNELS = ['MPD_Presion_Separador', 'MPD_Flujo_Salida_Pct', 'MPD_Presion_RCD', 'MPD_Presion_Choke', 'MPD_Presion_HPU'];
+let SELECTED_CHART_CHANNELS = ['MPD_Presion_Separador', 'MPD_Flujo_Salida_Pct', 'MPD_Presion_RCD', 'MPD_Presion_Choke'];
+let EXEC_MODE = true;
+let DISMISSED_FS_KEY = '';
+let LAST_SPOKEN_KEY = '';
+let CURRENT_FS_ALARM = null;
+const EXEC_CORE_KPIS = [
+  { id: 'MPD_Presion_RCD', subtitle: 'Cabeza de Pozo (RCD)' },
+  { id: 'MPD_Presion_Choke', subtitle: 'Contrapresión MPD' },
+  { id: 'MPD_Presion_Separador', subtitle: 'Descarga a Zarandas' },
+  { id: 'MPD_Flujo_Salida_Pct', subtitle: 'Retorno en Paleta' },
+];
 let EDITING_EVENT = null;
 let PENDING_SCALE_UPDATES = {};
 
@@ -2835,37 +3089,166 @@ async function api(url, opts = {}) {
   return window.MONSINC_RUNTIME.api(url, opts);
 }
 
-// ================= SOUND SYNTHESIZER (WEB AUDIO API) =================
+// ================= SOUND + SPANISH VOICE SYNTHESIZER =================
 function playAlarmTone(severity) {
   if (!SOUND_ON) return;
   const now = Date.now();
-  const minGap = severity === 'CRITICA' ? 4500 : 9000;
+  const minGap = severity === 'CRITICA' ? 2800 : 5500;
   if (now - LAST_SOUND_TS < minGap) return;
   LAST_SOUND_TS = now;
   try {
     if (!AUDIO_CTX) AUDIO_CTX = new (window.AudioContext || window.webkitAudioContext)();
     if (AUDIO_CTX.state === 'suspended') AUDIO_CTX.resume();
-    const freqs = severity === 'CRITICA' ? [880, 660, 880] : [580, 580];
+    const freqs = severity === 'CRITICA' ? [920, 620, 920, 620] : [640, 520, 640];
     freqs.forEach((f, i) => {
       const osc = AUDIO_CTX.createOscillator();
       const gain = AUDIO_CTX.createGain();
-      osc.type = severity === 'CRITICA' ? 'sawtooth' : 'sine';
+      osc.type = severity === 'CRITICA' ? 'sawtooth' : 'triangle';
       osc.frequency.value = f;
-      gain.gain.setValueAtTime(0.08, AUDIO_CTX.currentTime + i * 0.22);
-      gain.gain.exponentialRampToValueAtTime(0.001, AUDIO_CTX.currentTime + i * 0.22 + 0.18);
+      gain.gain.setValueAtTime(severity === 'CRITICA' ? 0.14 : 0.10, AUDIO_CTX.currentTime + i * 0.22);
+      gain.gain.exponentialRampToValueAtTime(0.001, AUDIO_CTX.currentTime + i * 0.22 + 0.20);
       osc.connect(gain);
       gain.connect(AUDIO_CTX.destination);
       osc.start(AUDIO_CTX.currentTime + i * 0.22);
-      osc.stop(AUDIO_CTX.currentTime + i * 0.22 + 0.19);
+      osc.stop(AUDIO_CTX.currentTime + i * 0.22 + 0.21);
     });
   } catch (e) {}
 }
 
+function speakCabinAlert(alarm) {
+  if (!SOUND_ON || !alarm) return;
+  const key = `${alarm.event_id}|${alarm.fired_ts || ''}`;
+  if (LAST_SPOKEN_KEY === key) return;
+  LAST_SPOKEN_KEY = key;
+  try {
+    if (!('speechSynthesis' in window)) return;
+    window.speechSynthesis.cancel();
+    const sevTxt = alarm.severity === 'CRITICA' ? 'Alarma crítica en cabina M P D.' : 'Advertencia operativa en cabina M P D.';
+    const act = (alarm.recommended_actions && alarm.recommended_actions[0]) ? (' Acción recomendada: ' + alarm.recommended_actions[0]) : '';
+    const u = new SpeechSynthesisUtterance(`${sevTxt} ${alarm.name}.${act}`);
+    u.lang = 'es-AR';
+    u.rate = 1.02;
+    u.pitch = 1.0;
+    window.speechSynthesis.speak(u);
+  } catch (e) {}
+}
+
+function stopCabinVoice() {
+  try { if ('speechSynthesis' in window) window.speechSynthesis.cancel(); } catch (e) {}
+}
+
 function toggleSound() {
   SOUND_ON = !SOUND_ON;
-  document.getElementById('btnSound').textContent = SOUND_ON ? '🔊 Sonido ON' : '🔇 Sonido OFF';
-  if (SOUND_ON) { LAST_SOUND_TS = 0; playAlarmTone('ADVERTENCIA'); }
+  document.getElementById('btnSound').textContent = SOUND_ON ? '🔊 Audio ON' : '🔇 Audio OFF';
+  if (!SOUND_ON) stopCabinVoice();
+  else { LAST_SOUND_TS = 0; playAlarmTone('ADVERTENCIA'); }
 }
+
+function toggleExecMode(forceVal) {
+  EXEC_MODE = (forceVal !== undefined) ? !!forceVal : !EXEC_MODE;
+  document.body.classList.toggle('exec-mode', EXEC_MODE);
+  const btn = document.getElementById('btnExecToggle');
+  if (btn) btn.textContent = EXEC_MODE ? '🔧 Ver Vista Ingeniería' : '✨ Volver a Vista Gerencia';
+  const moreBtn = document.getElementById('btnMoreScenarios');
+  if (moreBtn) moreBtn.style.display = EXEC_MODE ? 'inline-flex' : 'none';
+  if (!EXEC_MODE) {
+    const ew = document.getElementById('extraScenariosWrap');
+    if (ew) ew.classList.remove('open');
+  }
+  if (STATE && STATE.latest) renderKPIs(STATE.latest.values || {}, STATE.eval || {});
+  drawChart();
+  toast(EXEC_MODE ? '✨ Vista Gerencia Limpia activada (4 indicadores clave)' : '🔧 Vista Ingeniería Completa activada (21 canales + Radar + Baseline)');
+}
+
+function toggleExtraScenarios() {
+  const ew = document.getElementById('extraScenariosWrap');
+  if (!ew) return;
+  const open = ew.classList.toggle('open');
+  const b = document.getElementById('btnMoreScenarios');
+  if (b) b.textContent = open ? '▴ Ocultar extras' : '＋ Más escenarios (+6)';
+}
+
+function renderFullScreenAlarm(alarms, vals) {
+  const ov = document.getElementById('fullAlarmOverlay');
+  if (!ov) return;
+  const unacked = (alarms || []).filter(a => !a.acknowledged);
+  if (!unacked.length) {
+    ov.classList.remove('open', 'sev-CRITICA', 'sev-ADVERTENCIA');
+    CURRENT_FS_ALARM = null;
+    stopCabinVoice();
+    return;
+  }
+  const top = unacked[0];
+  const key = `${top.event_id}|${top.fired_ts || ''}`;
+  if (DISMISSED_FS_KEY === key) {
+    ov.classList.remove('open');
+    return;
+  }
+  CURRENT_FS_ALARM = top;
+  ov.className = `fs-alarm-overlay open sev-${top.severity === 'CRITICA' ? 'CRITICA' : 'ADVERTENCIA'}`;
+  document.getElementById('fsAlarmIcon').textContent = top.severity === 'CRITICA' ? '🚨' : '⚠️';
+  document.getElementById('fsAlarmBadge').textContent = `DLS ARCHER · MONSINC MPD · ${top.severity === 'CRITICA' ? 'ALARMA CRÍTICA EN CABINA' : 'ADVERTENCIA OPERATIVA'} · ${top.code || top.event_id}`;
+  document.getElementById('fsAlarmTitle').textContent = top.name;
+  document.getElementById('fsAlarmSub').textContent = top.cabin_message || '';
+
+  const ev = EVENTS.find(e => e.id === top.event_id);
+  const chIds = [];
+  if (ev) {
+    (ev.conditions || []).forEach(c => {
+      [c.channel, c.channel_a, c.channel_b, ...(c.channels || [])].forEach(id => {
+        if (id && !chIds.includes(id)) chIds.push(id);
+      });
+    });
+  }
+  const metricsHtml = chIds.slice(0, 4).map(cid => {
+    const ch = CHANNELS.find(x => x.id === cid);
+    const v = vals && vals[cid];
+    const disp = (v !== undefined && v !== null)
+      ? (cid === 'MPD_Rebalse_Separador' ? (v >= 1 ? 'LLENO' : 'VACÍO') : `${Number(v).toFixed(Math.abs(v) < 20 ? 1 : 0)} ${ch ? ch.unit : ''}`)
+      : '--';
+    const baseTxt = ch ? `Normal: ${ch.normal_val} ${ch.unit}` : '';
+    return `<div class="fs-metric-card"><div class="fs-metric-lbl">${escapeHtml(ch ? ch.label : cid)}</div><div class="fs-metric-val">${escapeHtml(disp)}</div><div class="fs-metric-note">${escapeHtml(baseTxt)}</div></div>`;
+  }).join('');
+  document.getElementById('fsAlarmMetrics').innerHTML = metricsHtml;
+
+  const acts = top.recommended_actions || [];
+  document.getElementById('fsAlarmPrimaryAction').textContent = acts[0] || 'Verificar parámetros en cabina MPD y aplicar procedimiento operativo.';
+  document.getElementById('fsAlarmMoreActions').innerHTML = acts.slice(1).map(a => `<li>${escapeHtml(a)}</li>`).join('');
+  speakCabinAlert(top);
+}
+
+async function ackFullScreenAlarm() {
+  stopCabinVoice();
+  const al = CURRENT_FS_ALARM;
+  if (al) {
+    DISMISSED_FS_KEY = `${al.event_id}|${al.fired_ts || ''}`;
+    document.getElementById('fullAlarmOverlay').classList.remove('open');
+    await ackAlarm(al.event_id, false, 0);
+  } else {
+    document.getElementById('fullAlarmOverlay').classList.remove('open');
+  }
+}
+
+function muteFullScreenAudio() {
+  SOUND_ON = false;
+  stopCabinVoice();
+  document.getElementById('btnSound').textContent = '🔇 Audio OFF';
+  toast('🔇 Sirena y voz silenciadas');
+}
+
+async function returnNormalFromOverlay() {
+  stopCabinVoice();
+  DISMISSED_FS_KEY = '';
+  LAST_SPOKEN_KEY = '';
+  document.getElementById('fullAlarmOverlay').classList.remove('open');
+  await runScenario('normal');
+}
+
+window.addEventListener('keydown', e => {
+  if (e.key === 'Escape' && document.getElementById('fullAlarmOverlay')?.classList.contains('open')) {
+    ackFullScreenAlarm();
+  }
+});
 
 function toggleTheme() {
   document.body.classList.toggle('dark-mode');
@@ -2899,6 +3282,8 @@ async function boot() {
   const [chRes, evRes] = await Promise.all([api('/api/channels'), api('/api/events')]);
   CHANNELS = chRes.channels || [];
   EVENTS = evRes.events || [];
+  const moreBtn = document.getElementById('btnMoreScenarios');
+  if (moreBtn) moreBtn.style.display = EXEC_MODE ? 'inline-flex' : 'none';
   buildChartChips();
   buildManualSliders();
   renderCatalog();
@@ -2912,6 +3297,7 @@ async function pollState() {
     STATE = data;
     applyHeader(data);
     renderAlarmBanner(data.eval);
+    renderFullScreenAlarm(data.eval.active_alarms || [], data.latest.values || {});
     renderKPIs(data.latest.values || {}, data.eval);
     renderRuleRadar(data.eval.evaluations || []);
     drawChart();
@@ -3027,7 +3413,14 @@ function renderAlarmBanner(evData) {
 
 function renderKPIs(vals, evData) {
   const grid = document.getElementById('kpiGrid');
-  const featured = CHANNELS.filter(c => c.featured);
+  const setTxt = (id, v, d = 0) => { const el = document.getElementById(id); if (el) el.textContent = (v !== undefined && v !== null) ? Number(v).toFixed(d) : '--'; };
+  setTxt('exFlowIn', vals.Flujo_Entrada, 0);
+  setTxt('exFlowOut', vals.MPD_Flujo_Salida, 0);
+  setTxt('exSpp', vals.Presion_Bomba, 0);
+  setTxt('exCorDs', vals.MPD_Presion_Coriolis_Downstream, 1);
+  const rcEl = document.getElementById('exRulesCnt');
+  if (rcEl) rcEl.textContent = (evData.evaluations || []).length || EVENTS.filter(e => e.enabled).length;
+
   const alertingChs = new Set();
   (evData.active_alarms || []).forEach(al => {
     const ev = EVENTS.find(e => e.id === al.event_id);
@@ -3039,21 +3432,32 @@ function renderKPIs(vals, evData) {
     });
   });
 
-  grid.innerHTML = featured.map(ch => {
+  let displayList;
+  if (EXEC_MODE) {
+    displayList = EXEC_CORE_KPIS.map(k => {
+      const ch = CHANNELS.find(c => c.id === k.id);
+      return ch ? { ...ch, _execSub: k.subtitle } : null;
+    }).filter(Boolean);
+  } else {
+    displayList = CHANNELS.filter(c => c.featured);
+  }
+
+  grid.innerHTML = displayList.map(ch => {
     const v = vals[ch.id];
     const hasVal = v !== undefined && v !== null;
     const min = Number(ch.scale_min || 0), max = Number(ch.scale_max || 100);
     const pct = hasVal ? Math.max(0, Math.min(100, ((v - min) / Math.max(0.001, max - min)) * 100)) : 0;
-    const disp = hasVal ? (ch.id === 'MPD_Rebalse_Separador' ? (v >= 1 ? 'LLENO (1)' : 'VACÍO (0)') : Number(v).toFixed(Math.abs(v) < 20 ? 2 : 1)) : '--';
+    const disp = hasVal ? (ch.id === 'MPD_Rebalse_Separador' ? (v >= 1 ? 'LLENO (1)' : 'VACÍO (0)') : Number(v).toFixed(Math.abs(v) < 20 ? 1 : 0)) : '--';
     const isAl = alertingChs.has(ch.id);
     return `
       <div class="kpi-card ${isAl ? 'alerting' : ''}" style="border-top-color:${isAl ? '#DC2626' : ch.color};">
         <div class="kpi-lbl">
-          <span>${escapeHtml(ch.label)}</span>
+          <span>${escapeHtml(ch.label.replace(/^MPD - /, ''))}</span>
           ${isAl ? '<span style="color:#DC2626;">● ALERTA</span>' : ''}
         </div>
         <div class="kpi-val">${disp}<span class="kpi-unit">${ch.id === 'MPD_Rebalse_Separador' ? '' : escapeHtml(ch.unit)}</span></div>
         <div class="kpi-bar"><div class="kpi-bar-fill" style="width:${pct}%; background:${isAl ? '#DC2626' : ch.color};"></div></div>
+        <div class="kpi-sub-exec">${escapeHtml(ch._execSub || ch.category || '')}</div>
         <div class="kpi-scale"><span>${min}</span><span>Escala NOV</span><span>${max} ${escapeHtml(ch.unit)}</span></div>
       </div>`;
   }).join('');
@@ -3222,8 +3626,13 @@ async function changeMode(mode) {
 }
 
 async function runScenario(sc, eventId = null) {
+  DISMISSED_FS_KEY = '';
+  LAST_SPOKEN_KEY = '';
+  stopCabinVoice();
+  const ov = document.getElementById('fullAlarmOverlay');
+  if (ov) ov.classList.remove('open');
   await api('/api/sim/scenario', { method: 'POST', body: JSON.stringify({ scenario: sc, event_id: eventId }) });
-  toast(eventId ? `Probando suceso ${eventId} en simulador en vivo...` : `Escenario activo: ${sc}`);
+  toast(eventId ? `Probando suceso ${eventId} en vivo...` : (sc === 'normal' ? '✅ Operación Normal restablecida' : `Simulando escenario: ${sc} — la alerta saltará en segundos...`));
   await pollState();
 }
 
