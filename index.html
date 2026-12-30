@@ -1068,6 +1068,123 @@
     .fs-action-box ul { font-size: 12px; }
     .fs-btn-primary, .fs-btn-sec { width: 100%; justify-content: center; padding: 11px 14px; font-size: 13px; }
     #liveChart { height: 210px; }
+    .fleet-grid { grid-template-columns: minmax(0, 1fr) !important; }
+    .fleet-kpi-strip { grid-template-columns: repeat(2, minmax(0, 1fr)) !important; }
+    .fleet-metrics { grid-template-columns: repeat(3, minmax(0, 1fr)) !important; }
+  }
+
+  /* ================= MULTI-SET FLEET COMMAND CENTER (TABLERO DE FLOTA) ================= */
+  .fleet-kpi-strip {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 11px;
+    margin-bottom: 13px;
+  }
+  .fleet-kpi-box {
+    background: var(--panel);
+    border: 1px solid var(--border);
+    border-top: 3px solid var(--sky-dark);
+    border-radius: 11px;
+    padding: 11px 14px;
+    box-shadow: var(--shadow);
+  }
+  .fleet-kpi-box.fk-ok { border-top-color: #16A34A; }
+  .fleet-kpi-box.fk-warn { border-top-color: #D97706; }
+  .fleet-kpi-box.fk-err { border-top-color: #DC2626; }
+  .fleet-kpi-box.fk-err.hot { background: rgba(220, 38, 38, 0.08); animation: alarmPulse 1.2s infinite alternate; }
+  .fleet-kpi-lbl { font-size: 10.5px; font-weight: 800; color: var(--muted); text-transform: uppercase; letter-spacing: 0.4px; }
+  .fleet-kpi-num { font-size: 26px; font-weight: 900; color: var(--text); margin-top: 3px; line-height: 1.1; }
+  .fleet-kpi-sub { font-size: 11px; color: var(--muted); margin-top: 2px; }
+
+  .fleet-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(335px, 1fr));
+    gap: 14px;
+  }
+  .fleet-card {
+    background: var(--panel);
+    border: 1.5px solid var(--border);
+    border-top: 5px solid #16A34A;
+    border-radius: 14px;
+    padding: 14px 15px 12px;
+    box-shadow: var(--shadow);
+    cursor: pointer;
+    transition: transform 0.16s ease, box-shadow 0.16s ease, border-color 0.16s ease;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+  }
+  .fleet-card:hover { transform: translateY(-2px); box-shadow: 0 10px 26px rgba(15, 41, 74, 0.13); border-color: var(--sky-dark); }
+  .fleet-card.fc-warn {
+    border-color: #F59E0B;
+    border-top-color: #D97706;
+    background: linear-gradient(180deg, rgba(245, 158, 11, 0.09) 0%, var(--panel) 45%);
+  }
+  .fleet-card.fc-err {
+    border-color: #EF4444;
+    border-top-color: #DC2626;
+    background: linear-gradient(180deg, rgba(220, 38, 38, 0.12) 0%, var(--panel) 48%);
+    animation: alarmPulse 1.15s infinite alternate;
+  }
+  .fleet-card-head {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+    gap: 8px;
+  }
+  .fleet-card-head .pill { white-space: nowrap; flex-shrink: 0; }
+  .fleet-rig-title { font-size: 16px; font-weight: 900; color: var(--text); letter-spacing: 0.2px; }
+  .fleet-rig-sub { font-size: 11px; color: var(--muted); font-weight: 600; margin-top: 1px; }
+  .fleet-alert-strip {
+    display: flex;
+    align-items: center;
+    gap: 11px;
+    padding: 9px 11px;
+    border-radius: 10px;
+    background: rgba(220, 38, 38, 0.10);
+    border: 1px solid rgba(220, 38, 38, 0.35);
+  }
+  .fleet-card.fc-warn .fleet-alert-strip {
+    background: rgba(245, 158, 11, 0.13);
+    border-color: rgba(217, 119, 6, 0.42);
+  }
+  .fleet-alert-strip img {
+    height: 54px;
+    width: auto;
+    max-width: 72px;
+    object-fit: contain;
+    flex-shrink: 0;
+    filter: drop-shadow(0 4px 10px rgba(220, 38, 38, 0.45));
+  }
+  .fleet-card.fc-warn .fleet-alert-strip img {
+    filter: drop-shadow(0 4px 10px rgba(217, 119, 6, 0.45));
+  }
+  .fleet-metrics {
+    display: grid;
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+    gap: 6px;
+  }
+  .fleet-m {
+    background: var(--panel-alt);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 6px 5px;
+    text-align: center;
+  }
+  .fleet-m.fm-bad { background: rgba(220, 38, 38, 0.10); border-color: #FCA5A5; }
+  .fleet-m.fm-warn { background: rgba(245, 158, 11, 0.12); border-color: #FCD34D; }
+  .fleet-m-lbl { font-size: 9px; font-weight: 800; color: var(--muted); text-transform: uppercase; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .fleet-m-val { font-size: 13px; font-weight: 900; color: var(--text); margin-top: 2px; }
+  .fleet-m.fm-bad .fleet-m-val { color: #B91C1C; }
+  .fleet-card-foot {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 8px;
+    padding-top: 8px;
+    border-top: 1px dashed var(--border);
+    font-size: 11px;
+    color: var(--muted);
   }
 </style>
 </head>
@@ -1087,22 +1204,26 @@
       <button class="btn btn-sm mobile-nav-toggle" onclick="document.querySelector('.sidebar').classList.toggle('mob-open')">☰ Menú</button>
     </div>
 
-    <button class="nav-btn active" onclick="switchView('monitor', this)">
+    <button class="nav-btn" id="navBtn_fleet" onclick="switchView('fleet', this)">
+      <span>🌐 0. Tablero de Flota (6 Sets)</span>
+      <span id="navFleetBadge" class="nav-badge">6</span>
+    </button>
+    <button class="nav-btn active" id="navBtn_monitor" onclick="switchView('monitor', this)">
       <span>📡 1. Monitor Tiempo Real</span>
       <span id="navAlarmBadge" class="nav-badge">0</span>
     </button>
-    <button class="nav-btn" onclick="switchView('catalog', this)">
+    <button class="nav-btn" id="navBtn_catalog" onclick="switchView('catalog', this)">
       <span>🧠 2. Sucesos y Entrenamiento</span>
       <span id="navEventsBadge" class="nav-badge">15</span>
     </button>
-    <button class="nav-btn" onclick="switchView('channels', this)">
+    <button class="nav-btn" id="navBtn_channels" onclick="switchView('channels', this)">
       <span>🎚️ 3. Canales NOV TOTCO</span>
       <span id="navChBadge" class="nav-badge">20</span>
     </button>
-    <button class="nav-btn" onclick="switchView('replay', this)">
+    <button class="nav-btn" id="navBtn_replay" onclick="switchView('replay', this)">
       <span>📼 4. Replay NOV y Auto-Aprender</span>
     </button>
-    <button class="nav-btn" onclick="switchView('log', this)">
+    <button class="nav-btn" id="navBtn_log" onclick="switchView('log', this)">
       <span>📋 5. Bitácora y Configuración</span>
     </button>
 
@@ -1141,6 +1262,7 @@
       <div>
         <div style="display:flex; align-items:center; gap:9px; flex-wrap:wrap;">
           <span class="topbar-title" id="topViewTitle">Monitor Inteligente de Sucesos e Incidentes — Cabina MPD</span>
+          <span id="pillActiveSet" class="pill pill-info" style="cursor:pointer;" onclick="switchView('fleet')" title="Ver todos los sets conectados en el Tablero de Flota">🌐 DLS · SET MPD 03</span>
           <span id="pillMode" class="pill pill-sim"><span class="live-dot"></span> SIMULADOR 1 Hz</span>
           <span id="pillOpState" class="pill pill-info">PERFORANDO</span>
           <span id="pillClock" class="pill">--:--:--</span>
@@ -1165,6 +1287,61 @@
     </div>
 
     <!-- ========================================================= -->
+    <!-- VIEW 0: TABLERO PRINCIPAL MULTI-SET (CENTRO DE FLOTA)     -->
+    <!-- ========================================================= -->
+    <section id="view-fleet" class="view-sec">
+      <div class="fleet-kpi-strip">
+        <div class="fleet-kpi-box">
+          <div class="fleet-kpi-lbl">Sets Conectados (Flota DLS)</div>
+          <div class="fleet-kpi-num" id="fkOnline">6 / 6</div>
+          <div class="fleet-kpi-sub">WITS0 Cabina + Respaldo NOV 24/7</div>
+        </div>
+        <div class="fleet-kpi-box fk-ok">
+          <div class="fleet-kpi-lbl">Operación Normal</div>
+          <div class="fleet-kpi-num" id="fkNormal" style="color:#15803D;">6</div>
+          <div class="fleet-kpi-sub">Sin desvíos fuera de baseline</div>
+        </div>
+        <div class="fleet-kpi-box fk-warn">
+          <div class="fleet-kpi-lbl">Tendencia Preventiva (ETA)</div>
+          <div class="fleet-kpi-num" id="fkWarn" style="color:#B45309;">0</div>
+          <div class="fleet-kpi-sub">Anticipación antes de falla</div>
+        </div>
+        <div class="fleet-kpi-box fk-err" id="fkAlarmBox">
+          <div class="fleet-kpi-lbl">Alarmas Activas en Flota</div>
+          <div class="fleet-kpi-num" id="fkAlarm" style="color:#DC2626;">0</div>
+          <div class="fleet-kpi-sub">Clic en cualquier set para entrar</div>
+        </div>
+      </div>
+
+      <div class="card" style="border-left:5px solid var(--gold); margin-bottom:13px;">
+        <div class="card-head" style="margin-bottom:8px;">
+          <h3>🧪 Simular Suceso en Cualquier Set de la Flota — Demo Sala de Control Central (Etapa 1)</h3>
+          <span class="pill pill-info" style="font-size:10.5px;">Arquitectura Solo Lectura IT/OT · Clic en cualquier Set para abrir su Cabina 3D</span>
+        </div>
+        <div class="scenario-bar">
+          <button class="sc-btn active" id="fSim_all_ok" onclick="triggerFleetScenario(null, 'normal')">✅ Todos los Sets Normales</button>
+          <button class="sc-btn" id="fSim_set2_sep" onclick="triggerFleetScenario('SET-02', 'sep_obstruido')">🧱 Separador "U" en SET 02</button>
+          <button class="sc-btn" id="fSim_set1_chk" onclick="triggerFleetScenario('SET-01', 'choke_mugre')">🪨 Mugre Choke en SET 01</button>
+          <button class="sc-btn" id="fSim_set6_pri" onclick="triggerFleetScenario('SET-06', 'linea_primaria_tapada')">🛑 Línea Primaria en SET 06</button>
+          <button class="sc-btn" id="fSim_set4_ent" onclick="triggerFleetScenario('SET-04', 'entubacion_sin_despl')">🛢️ Sin Desplazamiento en SET 04</button>
+          <button class="sc-btn" id="fSim_set5_spp" onclick="triggerFleetScenario('SET-05', 'spp_washout')">🚨 Caída SPP / Washout en SET 05</button>
+        </div>
+      </div>
+
+      <div class="fleet-grid" id="fleetGrid"></div>
+
+      <div class="card" style="margin-top:14px; background:linear-gradient(90deg, rgba(15,41,74,0.03), rgba(43,116,184,0.06)); border-left:5px solid var(--sky-dark);">
+        <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px;">
+          <div style="font-size:12px; line-height:1.5;">
+            <strong>🛡️ Arquitectura Multi-Set DLS Archer (Etapa 2 Producción):</strong>
+            Cada cabina corre <code>MONSINC Edge</code> local (si se corta Starlink/VSAT la alarma en cabina sigue 100% activa) y envía <code>~1 KB</code> por HTTPS saliente al servidor central + respaldo <code>NOV WellData 24/7</code>. Una regla calibrada aquí se replica automáticamente a toda la flota.
+          </div>
+          <button class="btn btn-sm btn-blue" onclick="openTotcoModal()">🔌 Ver Opciones de Conexión NOV</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- ========================================================= -->
     <!-- VIEW 1: MONITOR EN TIEMPO REAL                            -->
     <!-- ========================================================= -->
     <section id="view-monitor" class="view-sec active">
@@ -1182,6 +1359,7 @@
         </div>
         <div style="display:flex; flex-wrap:wrap; gap:8px; margin-top:12px;">
           <button class="btn btn-gold wa-cta-btn" style="padding:10px 15px; font-size:13px;" onclick="startGuidedMobileDemo()">▶ Activar Audio y Probar Alarma Real (Separador 3D)</button>
+          <button class="btn wa-cta-btn" style="background:rgba(255,255,255,0.14); color:#fff; border-color:rgba(255,255,255,0.35);" onclick="closeWaWelcome(); switchView('fleet');">🌐 Ver Tablero de Flota (6 Sets)</button>
           <button class="btn wa-cta-btn" style="background:rgba(255,255,255,0.14); color:#fff; border-color:rgba(255,255,255,0.35);" onclick="closeWaWelcome(); toggleGerenciaDemo(true);">🎬 Ver Tour 10 Casos WITS0</button>
         </div>
       </div>
@@ -4527,10 +4705,14 @@ function toggleTheme() {
 // ================= NAVIGATION =================
 function switchView(name, btn) {
   document.querySelectorAll('.view-sec').forEach(s => s.classList.remove('active'));
-  document.getElementById('view-' + name).classList.add('active');
+  const sec = document.getElementById('view-' + name);
+  if (sec) sec.classList.add('active');
   document.querySelectorAll('.nav-btn').forEach(b => b.classList.remove('active'));
-  if (btn) btn.classList.add('active');
+  const targetBtn = btn || document.getElementById('navBtn_' + name);
+  if (targetBtn) targetBtn.classList.add('active');
+  document.querySelector('.sidebar')?.classList.remove('mob-open');
   const titles = {
+    fleet: 'Centro de Flota MONSINC MPD — Tablero Principal Multi-Set (DLS Archer)',
     monitor: 'Monitor Inteligente de Sucesos e Incidentes — Cabina MPD',
     catalog: 'Catálogo de Sucesos Estudiados y Estudio de Entrenamiento NOV',
     channels: 'Catálogo de Canales NOV TOTCO, Escalas y Aliases',
@@ -4538,10 +4720,283 @@ function switchView(name, btn) {
     log: 'Bitácora de Alarmas y Configuración de Cabina',
   };
   document.getElementById('topViewTitle').textContent = titles[name] || 'MONSINC MPD';
+  if (name === 'fleet') renderFleetView();
   if (name === 'catalog') renderCatalog();
   if (name === 'channels') renderChannelsTable();
   if (name === 'replay') loadReplayFileList();
   if (name === 'log') { loadAlarmLog(); fillSettingsForm(); }
+}
+
+// ================= MULTI-SET FLEET COMMAND CENTER (ETAPA 1) =================
+let ACTIVE_FLEET_SET = 'SET-03';
+const FLEET_SCENARIO_META = {
+  sep_obstruido: {
+    name: 'Obstrucción en la "U" del Separador',
+    action: 'PARAR LA BOMBA — Tacho ↑ y Paleta <10%',
+    img: 'separador',
+    sev: 'CRITICA',
+    badKeys: ['sep', 'pal'],
+    driftText: 'Presión Separador ↑ (8.4 → umbral 10.5 psi)',
+  },
+  choke_mugre: {
+    name: 'Mugre / Basura en Choke MPD (NO es Kick)',
+    action: 'Pasar a Choke B y revisar — Coriolis estable',
+    img: 'manifold',
+    sev: 'ADVERTENCIA',
+    badKeys: ['chk', 'rcd'],
+    driftText: 'Picos oscilatorios en Choke (+11 psi)',
+  },
+  linea_primaria_tapada: {
+    name: 'Taponamiento Línea Primaria / Salida RCD',
+    action: 'RCD ↑ con Choke plano — riesgo cabeza RCD',
+    img: 'rcd',
+    sev: 'CRITICA',
+    badKeys: ['rcd'],
+    driftText: 'Presión RCD ↑ mientras Choke sigue plano',
+  },
+  entubacion_sin_despl: {
+    name: 'Entubando sin Desplazamiento',
+    action: 'SE RECOMIENDA COLOCAR AUXILIAR — Coriolis en 0',
+    img: 'triptank',
+    sev: 'CRITICA',
+    badKeys: ['cor'],
+    driftText: 'Sin oleaje de lodo al bajar cañería',
+  },
+  spp_washout: {
+    name: 'Caída Directa SPP (−420 psi)',
+    action: 'Revisar bombas / posible Washout en sarta',
+    img: 'drillpipe',
+    sev: 'CRITICA',
+    badKeys: ['rcd'],
+    driftText: 'Caída sostenida de Stand Pipe Pressure',
+  },
+};
+
+const FLEET_SETS = [
+  { id: 'SET-03', rig: 'DLS · SET MPD 03', well: 'Pozo MPD · Pad Norte A', rcdModel: 'RCD Strata', op: 'PERFORANDO', feed: 'WITS0 1 Hz', base: { rcd: 38, chk: 30, qIn: 290, cor: 286, sep: 6.5, pal: 40, spp: 4650 }, sc: 'normal', scTick: 0, live: {} },
+  { id: 'SET-01', rig: 'DLS · SET MPD 01', well: 'Pozo MPD · Pad Sur B', rcdModel: 'RCD Williams', op: 'PERFORANDO', feed: 'WITS0 1 Hz', base: { rcd: 39, chk: 31, qIn: 285, cor: 281, sep: 6.8, pal: 41, spp: 4480 }, sc: 'normal', scTick: 0, live: {} },
+  { id: 'SET-02', rig: 'DLS · SET MPD 02', well: 'Pozo MPD · Pad Oeste C', rcdModel: 'RCD Strata', op: 'PERFORANDO', feed: 'WITS0 1 Hz', base: { rcd: 37, chk: 29, qIn: 292, cor: 288, sep: 6.4, pal: 39, spp: 4720 }, sc: 'normal', scTick: 0, live: {} },
+  { id: 'SET-04', rig: 'DLS · SET MPD 04', well: 'Pozo MPD · Pad Este D', rcdModel: 'RCD Williams', op: 'ENTUBANDO', feed: 'NOV WellData 24/7', base: { rcd: 18, chk: 15, qIn: 0, cor: 16, sep: 4.2, pal: 12, spp: 120 }, sc: 'normal', scTick: 0, live: {} },
+  { id: 'SET-05', rig: 'DLS · SET MPD 05', well: 'Pozo MPD · Pad Central E', rcdModel: 'RCD Strata', op: 'STOOH + AUX', feed: 'WITS0 1 Hz', base: { rcd: 56, chk: 48, qIn: 180, cor: 178, sep: 5.8, pal: 26, spp: 1850 }, sc: 'normal', scTick: 0, live: {} },
+  { id: 'SET-06', rig: 'DLS · SET MPD 06', well: 'Pozo MPD · Pad Norte F', rcdModel: 'RCD Strata', op: 'PERFORANDO', feed: 'NOV WellData 24/7', base: { rcd: 40, chk: 32, qIn: 288, cor: 284, sep: 7.0, pal: 42, spp: 4590 }, sc: 'normal', scTick: 0, live: {} },
+];
+
+function jitter(val, amp) {
+  return val + (Math.random() * 2 - 1) * amp;
+}
+
+function tickFleetSets(activeVals, activeEval, activePred) {
+  let alarmCount = 0;
+  let warnCount = 0;
+  let okCount = 0;
+
+  FLEET_SETS.forEach(s => {
+    if (s.id === ACTIVE_FLEET_SET && activeVals && Object.keys(activeVals).length) {
+      s.live = {
+        rcd: Math.round(activeVals.MPD_Presion_RCD ?? s.base.rcd),
+        chk: Math.round(activeVals.MPD_Presion_Choke ?? s.base.chk),
+        qIn: Math.round(activeVals.Flujo_Entrada ?? s.base.qIn),
+        cor: Math.round(activeVals.MPD_Flujo_Salida ?? s.base.cor),
+        sep: Number((activeVals.MPD_Presion_Separador ?? s.base.sep).toFixed(1)),
+        pal: Math.round(activeVals.MPD_Flujo_Salida_Pct ?? s.base.pal),
+        spp: Math.round(activeVals.Presion_Bomba ?? s.base.spp),
+      };
+      s.op = (activeEval && activeEval.op_state ? activeEval.op_state.replace(/_/g, ' ') : s.op);
+      const als = (activeEval && activeEval.active_alarms) || [];
+      if (als.length) {
+        const top = als[0];
+        const eq = resolveEventEquip(top);
+        s.status = top.severity === 'CRITICA' ? 'ALARM' : 'WARN';
+        s.alertInfo = {
+          name: top.name,
+          action: (top.recommended_actions && top.recommended_actions[0]) || top.cabin_message,
+          img: eq.img,
+          badge: top.severity === 'CRITICA' ? '🚨 ALARMA CRÍTICA' : '⚠️ ADVERTENCIA',
+          badKeys: s.sc === 'sep_obstruido' ? ['sep', 'pal'] : (s.sc === 'choke_mugre' ? ['chk', 'rcd'] : ['rcd']),
+        };
+      } else if (activePred) {
+        s.status = 'WARN';
+        const sec = Math.max(5, Math.round(activePred.etaMin * 60));
+        s.alertInfo = {
+          name: `Tendencia en ${activePred.name}`,
+          action: `Aumento sostenido hacia umbral · ETA ~${sec} s`,
+          img: activePred.node || 'separador',
+          badge: `⏳ ETA ~${sec} s`,
+          badKeys: activePred.node === 'separador' ? ['sep'] : ['rcd'],
+        };
+      } else {
+        s.status = 'OK';
+        s.alertInfo = null;
+      }
+    } else {
+      // Independent live telemetry for the other 5 fleet sets
+      const b = s.base;
+      let rcd = jitter(b.rcd, 0.8), chk = jitter(b.chk, 0.7), qIn = b.qIn > 0 ? jitter(b.qIn, 1.5) : 0;
+      let cor = b.cor > 0 ? jitter(b.cor, 1.4) : 0, sep = jitter(b.sep, 0.2), pal = jitter(b.pal, 0.8), spp = jitter(b.spp, 12);
+      if (s.sc && s.sc !== 'normal') {
+        s.scTick++;
+        const meta = FLEET_SCENARIO_META[s.sc];
+        const frac = Math.min(1, s.scTick / 7);
+        if (s.sc === 'sep_obstruido') { sep = b.sep + 5.3 * frac; pal = Math.max(5, b.pal - 34 * frac); }
+        else if (s.sc === 'choke_mugre') { chk = b.chk + 17 * frac + Math.sin(s.scTick * 1.7) * 3; rcd = b.rcd + 15 * frac; }
+        else if (s.sc === 'linea_primaria_tapada') { rcd = b.rcd + 35 * frac; chk = jitter(b.chk, 0.6); }
+        else if (s.sc === 'entubacion_sin_despl') { cor = Math.max(0, b.cor * (1 - frac)); }
+        else if (s.sc === 'spp_washout') { spp = b.spp - 430 * frac; }
+
+        if (s.scTick < 5) {
+          s.status = 'WARN';
+          const eta = Math.max(3, (5 - s.scTick) * 3);
+          s.alertInfo = {
+            name: `Tendencia preventiva: ${meta.name}`,
+            action: `${meta.driftText} · ETA ~${eta} s`,
+            img: meta.img,
+            badge: `⏳ ETA ~${eta} s`,
+            badKeys: meta.badKeys,
+          };
+        } else {
+          s.status = meta.sev === 'CRITICA' ? 'ALARM' : 'WARN';
+          s.alertInfo = {
+            name: meta.name,
+            action: meta.action,
+            img: meta.img,
+            badge: meta.sev === 'CRITICA' ? '🚨 ALARMA CRÍTICA' : '⚠️ ADVERTENCIA',
+            badKeys: meta.badKeys,
+          };
+          if (s.scTick === 5 && document.getElementById('view-fleet')?.classList.contains('active')) {
+            playAlarmTone(meta.sev);
+          }
+        }
+      } else {
+        s.scTick = 0;
+        s.status = 'OK';
+        s.alertInfo = null;
+      }
+      s.live = {
+        rcd: Math.round(rcd),
+        chk: Math.round(chk),
+        qIn: Math.round(qIn),
+        cor: Math.round(cor),
+        sep: Number(sep.toFixed(1)),
+        pal: Math.round(pal),
+        spp: Math.round(spp),
+      };
+    }
+
+    if (s.status === 'ALARM') alarmCount++;
+    else if (s.status === 'WARN') warnCount++;
+    else okCount++;
+  });
+
+  // Update sidebar Fleet badge + topbar active set pill
+  const fb = document.getElementById('navFleetBadge');
+  if (fb) {
+    fb.textContent = alarmCount > 0 ? `${alarmCount}!` : `${FLEET_SETS.length}`;
+    fb.className = 'nav-badge' + (alarmCount > 0 ? ' danger' : '');
+  }
+  const activeObj = FLEET_SETS.find(x => x.id === ACTIVE_FLEET_SET);
+  const pillSet = document.getElementById('pillActiveSet');
+  if (pillSet && activeObj) pillSet.textContent = `🌐 ${activeObj.rig}`;
+
+  // Update Fleet summary KPIs & cards if Fleet tab is active
+  if (document.getElementById('view-fleet')?.classList.contains('active')) {
+    const setEl = (id, v) => { const e = document.getElementById(id); if (e) e.textContent = v; };
+    setEl('fkOnline', `${FLEET_SETS.length} / ${FLEET_SETS.length}`);
+    setEl('fkNormal', okCount);
+    setEl('fkWarn', warnCount);
+    setEl('fkAlarm', alarmCount);
+    document.getElementById('fkAlarmBox')?.classList.toggle('hot', alarmCount > 0);
+    renderFleetView();
+  }
+}
+
+function renderFleetView() {
+  const grid = document.getElementById('fleetGrid');
+  if (!grid) return;
+  // Sort alerting sets first so supervision never misses an event!
+  const rank = { ALARM: 0, WARN: 1, OK: 2 };
+  const sorted = [...FLEET_SETS].sort((a, b) => (rank[a.status || 'OK'] - rank[b.status || 'OK']));
+
+  grid.innerHTML = sorted.map(s => {
+    const lv = s.live && s.live.rcd !== undefined ? s.live : s.base;
+    const isErr = s.status === 'ALARM';
+    const isWarn = s.status === 'WARN';
+    const cardCls = isErr ? 'fc-err' : (isWarn ? 'fc-warn' : '');
+    const statusPill = isErr
+      ? `<span class="pill pill-danger">${escapeHtml(s.alertInfo?.badge || '🚨 ALARMA')}</span>`
+      : (isWarn
+          ? `<span class="pill pill-warn">${escapeHtml(s.alertInfo?.badge || '⏳ TENDENCIA')}</span>`
+          : `<span class="pill pill-ok">🟢 NORMAL</span>`);
+    const bad = (s.alertInfo && s.alertInfo.badKeys) || [];
+    const mCls = key => bad.includes(key) ? (isErr ? 'fm-bad' : 'fm-warn') : '';
+    const alertStrip = s.alertInfo
+      ? `<div class="fleet-alert-strip">
+           <img src="${EQUIP_IMG_MAP[s.alertInfo.img] || EQUIP_IMG_MAP.separador}" alt="Equipo 3D afectado" />
+           <div style="flex:1; min-width:0;">
+             <div style="font-size:12.5px; font-weight:900; color:${isErr ? '#B91C1C' : '#92400E'}; line-height:1.2;">${escapeHtml(s.alertInfo.name)}</div>
+             <div style="font-size:11px; color:var(--text); margin-top:3px; line-height:1.35;">${escapeHtml(s.alertInfo.action)}</div>
+           </div>
+         </div>`
+      : '';
+    const activeTag = s.id === ACTIVE_FLEET_SET ? '<span class="pill pill-info" style="font-size:9.5px; padding:1px 6px;">CABINA ACTIVA</span>' : '';
+    return `
+      <div class="fleet-card ${cardCls}" onclick="openSetCabin('${s.id}')">
+        <div class="fleet-card-head">
+          <div>
+            <div style="display:flex; align-items:center; gap:6px; flex-wrap:wrap;">
+              <span class="fleet-rig-title">${escapeHtml(s.rig)}</span>
+              ${activeTag}
+            </div>
+            <div class="fleet-rig-sub">${escapeHtml(s.well)} · ${escapeHtml(s.rcdModel)} · <strong>${escapeHtml(s.op)}</strong></div>
+          </div>
+          ${statusPill}
+        </div>
+        ${alertStrip}
+        <div class="fleet-metrics">
+          <div class="fleet-m ${mCls('rcd')}"><div class="fleet-m-lbl">RCD</div><div class="fleet-m-val">${lv.rcd} <small>psi</small></div></div>
+          <div class="fleet-m ${mCls('chk')}"><div class="fleet-m-lbl">Choke</div><div class="fleet-m-val">${lv.chk} <small>psi</small></div></div>
+          <div class="fleet-m ${mCls('cor')}"><div class="fleet-m-lbl">Q In / Cor</div><div class="fleet-m-val">${lv.qIn}/${lv.cor}</div></div>
+          <div class="fleet-m ${mCls('sep')}"><div class="fleet-m-lbl">Tacho</div><div class="fleet-m-val">${lv.sep} <small>psi</small></div></div>
+          <div class="fleet-m ${mCls('pal')}"><div class="fleet-m-lbl">Paleta</div><div class="fleet-m-val">${lv.pal}%</div></div>
+        </div>
+        <div class="fleet-card-foot">
+          <span><span class="live-dot" style="display:inline-block; vertical-align:middle; margin-right:5px;"></span>${escapeHtml(s.feed)} · Solo Lectura</span>
+          <span style="font-weight:800; color:var(--sky-dark);">📡 Abrir Cabina 3D →</span>
+        </div>
+      </div>`;
+  }).join('');
+}
+
+async function triggerFleetScenario(setId, sc) {
+  if (!setId || sc === 'normal') {
+    FLEET_SETS.forEach(s => { s.sc = 'normal'; s.scTick = 0; s.status = 'OK'; s.alertInfo = null; });
+    await runScenario('normal');
+    renderFleetView();
+    toast('✅ Todos los 6 sets de la flota en operación normal');
+    return;
+  }
+  const target = FLEET_SETS.find(s => s.id === setId);
+  if (!target) return;
+  target.sc = sc;
+  target.scTick = 0;
+  if (setId === ACTIVE_FLEET_SET) {
+    await runScenario(sc);
+  }
+  renderFleetView();
+  toast(`🚨 Simulando evento en ${target.rig} — en ~5 s escalará a alarma (clic en la tarjeta para abrir su Cabina 3D)`);
+}
+
+async function openSetCabin(setId) {
+  const s = FLEET_SETS.find(x => x.id === setId);
+  if (!s) return;
+  ACTIVE_FLEET_SET = setId;
+  const sbRig = document.getElementById('sbRig');
+  const sbWell = document.getElementById('sbWell');
+  if (sbRig) sbRig.textContent = s.rig;
+  if (sbWell) sbWell.textContent = `${s.well} · ${s.rcdModel}`;
+  switchView('monitor');
+  const scToRun = (s.sc && s.sc !== 'normal') ? s.sc : 'normal';
+  await runScenario(scToRun);
+  toast(`📡 Conectado a Cabina 3D de ${s.rig} (${s.well})`);
 }
 
 // ================= CORE POLLING =================
@@ -4556,9 +5011,12 @@ async function boot() {
   renderCatalog();
   await pollState();
   setInterval(pollState, 1000);
-  // Open Executive Welcome Card automatically when opened via WhatsApp link (?demo=gerencia)
+  // Open Executive Welcome Card or Fleet View automatically from URL query (?demo=gerencia / ?view=flota)
   try {
     const qp = new URLSearchParams(window.location.search);
+    if (qp.get('view') === 'flota' || qp.get('view') === 'fleet') {
+      switchView('fleet');
+    }
     if (qp.get('demo') === 'gerencia' || qp.get('demo') === '1') {
       const wc = document.getElementById('waWelcomeCard');
       if (wc) wc.classList.add('open');
@@ -4574,6 +5032,7 @@ async function pollState() {
     renderAlarmBanner(data.eval);
     const pred = evaluatePredictiveETA(data.chart || [], data.latest.values || {}, data.eval);
     renderMpdBlenderCircuit(data.latest.values || {}, data.eval, pred);
+    tickFleetSets(data.latest.values || {}, data.eval, pred);
     renderFullScreenAlarm(data.eval.active_alarms || [], data.latest.values || {});
     renderKPIs(data.latest.values || {}, data.eval);
     renderRuleRadar(data.eval.evaluations || []);
@@ -4587,8 +5046,15 @@ function applyHeader(data) {
   const s = data.settings || {};
   document.getElementById('sbAppName').textContent = s.app_name || 'MONSINC MPD';
   document.getElementById('sbAppSub').textContent = s.app_subtitle || 'Monitor de Sucesos e Incidentes';
-  document.getElementById('sbRig').textContent = s.rig_name || 'DLS ARGENTINA · SET PILOTO';
-  document.getElementById('sbWell').textContent = s.well_name || '';
+  const fObj = FLEET_SETS.find(x => x.id === ACTIVE_FLEET_SET);
+  if (fObj && ACTIVE_FLEET_SET !== 'SET-03') {
+    document.getElementById('sbRig').textContent = fObj.rig;
+    document.getElementById('sbWell').textContent = `${fObj.well} · ${fObj.rcdModel}`;
+  } else {
+    document.getElementById('sbRig').textContent = s.rig_name || 'DLS ARGENTINA · SET PILOTO';
+    document.getElementById('sbWell').textContent = s.well_name || '';
+  }
+  if (fObj && data.mode === 'SIMULADOR') fObj.sc = data.sim_scenario || 'normal';
   if (s.shift_baseline) renderBaselineSummary(s.shift_baseline);
 
   const pm = document.getElementById('pillMode');
@@ -5653,8 +6119,7 @@ function toggleBaselinePanel() {
 }
 
 function openShiftBaselineQuick() {
-  const monitorBtn = document.querySelector('.nav-btn');
-  switchView('monitor', monitorBtn);
+  switchView('monitor');
   const card = document.getElementById('shiftBaselineCard');
   const wrap = document.getElementById('shiftBaselineWrap');
   const closeBtn = document.getElementById('btnCloseBaselineQuick');
