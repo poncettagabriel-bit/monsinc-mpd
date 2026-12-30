@@ -550,22 +550,22 @@
   body.exec-mode #extraScenariosWrap.open { display: flex !important; }
   body.exec-mode .grid-main { grid-template-columns: 1fr !important; }
   body.exec-mode .kpi-grid {
-    grid-template-columns: repeat(4, minmax(0, 1fr)) !important;
-    gap: 14px !important;
+    grid-template-columns: repeat(5, minmax(0, 1fr)) !important;
+    gap: 11px !important;
   }
-  @media (max-width: 980px) {
+  @media (max-width: 1180px) {
     body.exec-mode .kpi-grid { grid-template-columns: repeat(2, minmax(0, 1fr)) !important; }
   }
   body.exec-mode .kpi-card {
-    padding: 18px 20px !important;
-    border-radius: 14px !important;
-    box-shadow: 0 4px 16px rgba(15, 41, 74, 0.07) !important;
+    padding: 13px 15px !important;
+    border-radius: 12px !important;
+    box-shadow: 0 3px 12px rgba(15, 41, 74, 0.06) !important;
   }
-  body.exec-mode .kpi-val { font-size: 36px !important; margin: 4px 0 6px !important; }
+  body.exec-mode .kpi-val { font-size: 27px !important; margin: 3px 0 4px !important; }
   body.exec-mode .kpi-scale { display: none !important; }
-  body.exec-mode .kpi-sub-exec { display: block !important; font-size: 12px; color: var(--muted); font-weight: 600; margin-top: 4px; }
+  body.exec-mode .kpi-sub-exec { display: block !important; font-size: 11px; color: var(--muted); font-weight: 600; margin-top: 3px; }
   .kpi-sub-exec { display: none; }
-  body.exec-mode .exec-flow-strip { display: flex !important; }
+  body.exec-mode .exec-flow-strip { display: none !important; }
   .exec-flow-strip {
     display: none;
     align-items: center;
@@ -1341,7 +1341,7 @@
 (function () {
   'use strict';
 
-  const SEED_VERSION = '2026-12-29-EXP07-WITS-DEMO';
+  const SEED_VERSION = '2026-12-30-EXEC10-DRIVEGAIN';
   const WITS_CODE_MAP = {
     Altura_Block: '0112', Top_Drive_RPM: '0120', Presion_Bomba: '0121', MPD_Flujo_Salida_Pct: '0128',
     Flujo_Entrada: '0130', Densidad_Lodo_Ent: '0131', MPD_Densidad_Salida: '0132', Volumen_Lodo: '0135',
@@ -1349,6 +1349,7 @@
     MPD_Presion_Separador: '1903', MPD_Flujo_Salida: '1904', MPD_Presion_Coriolis_Downstream: '1905',
     MPD_Presion_HPU: '1906', MPD_Linea_Auxiliar: '1907', MPD_Rebalse_Separador: '1908',
     MPD_Posicion_Choke_A: '1909', MPD_Posicion_Choke_B: '1910', MPD_ECD_Fondo_Pozo: '1911',
+    MPD_Coriolis_Drive_Gain: '1912',
   };
   function encodeWits0Frame(vals) {
     const lines = ['&&'];
@@ -1403,6 +1404,7 @@
     { id: 'Flujo_Entrada', label: 'Flujo de Entrada', unit: 'gpm', scale_min: 0, scale_max: 700, normal_val: 290, color: '#0284c7', category: 'Perforación & Pozo', featured: true, aliases: ['Flujo de Entrada', 'Velocidad Flujo', 'Velocidad_Flujo', 'Flujo_Entrada'] },
     { id: 'MPD_Flujo_Salida', label: 'MPD - Flujo Salida (Coriolis)', unit: 'gpm', scale_min: 0, scale_max: 500, normal_val: 286, color: '#0d9488', category: 'Separador & Retorno', featured: true, aliases: ['MPD-Flujo Salida', 'MPD_Flujo_Salida', 'MPD_Caudal_Coriolis', 'Caudal Coriolis'] },
     { id: 'MPD_Presion_Coriolis_Downstream', label: 'MPD - Presión Coriolis Downstream', unit: 'psi', scale_min: 0, scale_max: 500, normal_val: 12, color: '#e11d48', category: 'Separador & Retorno', featured: true, aliases: ['MPD-Presion Coriolis Downstream', 'MPD - Presion Coriolis Downstream', 'MPD_Presion_Coriolis_Downstream', 'Presion Coriolis Downstream', 'Presión Coriolis Downstream', 'Coriolis Downstream', 'Downstream Coriolis'] },
+    { id: 'MPD_Coriolis_Drive_Gain', label: 'Drive Gain (Coriolis)', unit: '%', scale_min: 0, scale_max: 100, normal_val: 18, color: '#9333ea', category: 'Separador & Retorno', featured: true, aliases: ['Drive Gain', 'MPD-Drive Gain', 'MPD - Drive Gain', 'Coriolis Drive Gain', 'MPD_Coriolis_Drive_Gain'] },
     { id: 'MPD_Linea_Auxiliar', label: 'MPD - Presión Línea Auxiliar', unit: 'psi', scale_min: 0, scale_max: 4000, normal_val: 125, color: '#ea580c', category: 'MPD Hidráulica', featured: true, aliases: ['MPD-Linea Auxiliar', 'MPD-Línea Auxiliar', 'MPD_Linea_Auxiliar', 'Linea Auxiliar'] },
     { id: 'Ganancia_Perdida', label: 'Ganancia / Pérdida (PVT)', unit: 'm³', scale_min: -10, scale_max: 10, normal_val: 0, color: '#059669', category: 'Perforación & Pozo', featured: true, aliases: ['Ganancia - Pérdida', 'Gana Pierde MPD', 'Ganancia_Perdida', 'PVT'] },
     { id: 'MPD_Posicion_Choke_A', label: 'MPD - Posición Choke A', unit: '%', scale_min: 0, scale_max: 100, normal_val: 52, color: '#6366f1', category: 'MPD Hidráulica', featured: true, aliases: ['MPD-Posicion Choke A', 'MPD_Posicion_Choke_A', 'Choke A'] },
@@ -1866,6 +1868,7 @@
     [['choke a', 'apertura choke', 'posicion choke'], 'MPD_Posicion_Choke_A', '%'],
     [['choke', 'sbp', 'contrapresion'], 'MPD_Presion_Choke', 'psi'],
     [['linea auxiliar', 'auxiliar'], 'MPD_Linea_Auxiliar', 'psi'],
+    [['drive gain', 'coriolis drive gain', 'ganancia coriolis'], 'MPD_Coriolis_Drive_Gain', '%'],
     [['coriolis downstream', 'presion coriolis downstream', 'downstream coriolis', 'presion de downstream'], 'MPD_Presion_Coriolis_Downstream', 'psi'],
     [['coriolis', 'flujo de salida', 'flujo salida', 'caudal de salida'], 'MPD_Flujo_Salida', 'gpm'],
     [['flujo de entrada', 'caudal de entrada', 'velocidad flujo', 'caudal bomba'], 'Flujo_Entrada', 'gpm'],
@@ -2526,6 +2529,7 @@
       s.Flujo_Entrada = noise(bIn, 1.2);
       s.MPD_Flujo_Salida = noise(bCor, 1.5);
       s.MPD_Presion_Coriolis_Downstream = noise(bCorDs, 0.4);
+      s.MPD_Coriolis_Drive_Gain = noise(18, 0.8);
       s.MPD_Linea_Auxiliar = noise(125, 1.5);
       s.Ganancia_Perdida = noise(0, 0.08);
       s.MPD_Posicion_Choke_A = noise(52, 0.4);
@@ -2566,6 +2570,7 @@
       } else if (sc === 'coriolis_tapado') {
         const p = Math.max(0, Math.min(1, (elapsed - 4) / 8));
         s.MPD_Presion_Coriolis_Downstream = noise(bCorDs + 26.0 * p, 0.7);
+        s.MPD_Coriolis_Drive_Gain = noise(18 + 54 * p, 1.5);
         s.MPD_Flujo_Salida = noise(bCor - 12.0 * p, 1.5);
         this.sourceDetail = `Simulador Cloud · EXP-04 Coriolis Tapado con Mugre (${Math.round(p * 100)}% — ↑ Presión Coriolis Downstream)`;
       } else if (sc === 'linea_primaria_tapada') {
@@ -3069,10 +3074,16 @@ let DISMISSED_FS_KEY = '';
 let LAST_SPOKEN_KEY = '';
 let CURRENT_FS_ALARM = null;
 const EXEC_CORE_KPIS = [
-  { id: 'MPD_Presion_RCD', subtitle: 'Cabeza de Pozo (RCD)' },
-  { id: 'MPD_Presion_Choke', subtitle: 'Contrapresión MPD' },
-  { id: 'MPD_Presion_Separador', subtitle: 'Descarga a Zarandas' },
-  { id: 'MPD_Flujo_Salida_Pct', subtitle: 'Retorno en Paleta' },
+  { id: 'MPD_Presion_RCD', title: 'Presión de RCD', subtitle: 'Cabeza de Pozo' },
+  { id: 'MPD_Presion_Choke', title: 'Presión de Choke', subtitle: 'Contrapresión MPD' },
+  { id: 'Flujo_Entrada', title: 'Caudal de Entrada', subtitle: 'Bombas al Pozo' },
+  { id: 'MPD_Flujo_Salida', title: 'Caudal Salida Coriolis', subtitle: 'Retorno Medido' },
+  { id: 'MPD_Coriolis_Drive_Gain', title: 'Drive Gain', subtitle: 'Estabilidad Coriolis' },
+  { id: 'MPD_Presion_Separador', title: 'Presión de Separador', subtitle: 'Tacho / Sello' },
+  { id: 'MPD_Rebalse_Separador', title: 'Nivel de Separador', subtitle: 'Sensor Rebalse' },
+  { id: 'MPD_Flujo_Salida_Pct', title: '% Flujo de Paleta', subtitle: 'Retorno a Zarandas' },
+  { id: 'Presion_Bomba', title: 'Stand Pipe Pressure', subtitle: 'Presión Directa (SPP)' },
+  { id: 'MPD_Presion_Coriolis_Downstream', title: 'Coriolis Downstream', subtitle: 'Taponamiento Coriolis' },
 ];
 let EDITING_EVENT = null;
 let PENDING_SCALE_UPDATES = {};
@@ -3157,7 +3168,7 @@ function toggleExecMode(forceVal) {
   }
   if (STATE && STATE.latest) renderKPIs(STATE.latest.values || {}, STATE.eval || {});
   drawChart();
-  toast(EXEC_MODE ? '✨ Vista Gerencia Limpia activada (4 indicadores clave)' : '🔧 Vista Ingeniería Completa activada (21 canales + Radar + Baseline)');
+  toast(EXEC_MODE ? '✨ Vista Gerencia Limpia activada (10 parámetros básicos MPD)' : '🔧 Vista Ingeniería Completa activada (22 canales + Radar + Baseline)');
 }
 
 function toggleExtraScenarios() {
@@ -3436,7 +3447,7 @@ function renderKPIs(vals, evData) {
   if (EXEC_MODE) {
     displayList = EXEC_CORE_KPIS.map(k => {
       const ch = CHANNELS.find(c => c.id === k.id);
-      return ch ? { ...ch, _execSub: k.subtitle } : null;
+      return ch ? { ...ch, _execTitle: k.title, _execSub: k.subtitle } : null;
     }).filter(Boolean);
   } else {
     displayList = CHANNELS.filter(c => c.featured);
@@ -3447,12 +3458,15 @@ function renderKPIs(vals, evData) {
     const hasVal = v !== undefined && v !== null;
     const min = Number(ch.scale_min || 0), max = Number(ch.scale_max || 100);
     const pct = hasVal ? Math.max(0, Math.min(100, ((v - min) / Math.max(0.001, max - min)) * 100)) : 0;
-    const disp = hasVal ? (ch.id === 'MPD_Rebalse_Separador' ? (v >= 1 ? 'LLENO (1)' : 'VACÍO (0)') : Number(v).toFixed(Math.abs(v) < 20 ? 1 : 0)) : '--';
+    const disp = hasVal
+      ? (ch.id === 'MPD_Rebalse_Separador' ? (v >= 1 ? 'ALTO / LLENO' : 'NORMAL') : Number(v).toFixed(Math.abs(v) < 20 ? 1 : 0))
+      : '--';
     const isAl = alertingChs.has(ch.id);
+    const lblText = EXEC_MODE ? (ch._execTitle || ch.label.replace(/^MPD - /, '')) : ch.label;
     return `
       <div class="kpi-card ${isAl ? 'alerting' : ''}" style="border-top-color:${isAl ? '#DC2626' : ch.color};">
         <div class="kpi-lbl">
-          <span>${escapeHtml(ch.label.replace(/^MPD - /, ''))}</span>
+          <span>${escapeHtml(lblText)}</span>
           ${isAl ? '<span style="color:#DC2626;">● ALERTA</span>' : ''}
         </div>
         <div class="kpi-val">${disp}<span class="kpi-unit">${ch.id === 'MPD_Rebalse_Separador' ? '' : escapeHtml(ch.unit)}</span></div>
