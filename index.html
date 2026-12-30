@@ -542,7 +542,7 @@
   .toast.show { opacity: 1; transform: translateY(0); }
 
   /* ================= EXECUTIVE CLEAN VIEW (VISTA GERENCIA) ================= */
-  body.exec-mode #shiftBaselineCard,
+  body.exec-mode #shiftBaselineCard:not(.force-open),
   body.exec-mode #radarCard,
   body.exec-mode #chartChips,
   body.exec-mode #manualSlidersBtnGroup,
@@ -966,6 +966,24 @@
   }
   .equip-pipe.pipe-err .equip-pipe-lbl { color: #DC2626; }
   .equip-pipe.pipe-warn .equip-pipe-lbl { color: #B45309; }
+  .sound-opt {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    padding: 10px 12px;
+    border-radius: 10px;
+    border: 1.5px solid var(--border);
+    background: var(--panel-alt);
+    cursor: pointer;
+    transition: all 0.15s ease;
+  }
+  .sound-opt:hover { border-color: var(--sky-dark); background: var(--panel); }
+  .sound-opt.selected {
+    border-color: var(--sky-dark);
+    background: rgba(43, 116, 184, 0.09);
+    box-shadow: 0 0 0 2px rgba(247, 216, 48, 0.55);
+  }
 </style>
 </head>
 <body class="exec-mode">
@@ -1003,8 +1021,8 @@
     </button>
 
     <div style="margin-top:8px; padding-top:10px; border-top:1px solid var(--border); display:flex; flex-direction:column; gap:6px;">
-      <button class="btn btn-blue" style="justify-content:center;" onclick="toggleGerenciaDemo(true)">
-        🎬 Demo Gerencia (WITS0)
+      <button class="btn btn-blue" style="justify-content:center;" onclick="openShiftBaselineQuick()" title="Cargar tus parámetros normales de perforación al recibir el turno (caudal, Choke, RCD, paleta, tacho)">
+        🎯 Parámetros del Turno
       </button>
       <button class="btn btn-gold" style="justify-content:center;" onclick="openEventModal(null)">
         ＋ Crear / Enseñar Nuevo Suceso
@@ -1050,7 +1068,8 @@
           <option value="EN_VIVO_NOV">📡 NOV TOTCO En Vivo (Solo Lectura)</option>
           <option value="REPLAY_NOV">📼 Replay Archivo NOV (.xlsx/.csv)</option>
         </select>
-        <button class="btn" id="btnSound" onclick="toggleSound()" title="Alarma sonora y voz en cabina">🔊 Audio ON</button>
+        <button class="btn" id="btnSound" onclick="toggleSound()" title="Activar o silenciar alarma sonora y voz en cabina">🔊 Audio ON</button>
+        <button class="btn" id="btnSoundCfg" onclick="openSoundModal()" title="Elegir tipo de sirena/tono, volumen o subir tu propio MP3/WAV">🎵 Tono</button>
         <button class="btn" id="btnInhibit" onclick="toggleInhibit()" title="Inhibir temporalmente durante prueba de presión">⏸️ Prueba Presión</button>
       </div>
     </div>
@@ -1131,6 +1150,7 @@
           <div style="display:flex; gap:6px; align-items:center; flex-wrap:wrap;">
             <button class="btn btn-sm btn-blue" onclick="toggleBaselinePanel()">⚙️ Setear Parámetros del Turno</button>
             <button class="btn btn-sm" onclick="captureLiveAsBaseline()" title="Toma los valores actuales en vivo como tu operación normal">📸 Capturar En Vivo</button>
+            <button class="btn btn-sm" id="btnCloseBaselineQuick" onclick="closeShiftBaselineQuick()" style="display:none;">✖ Cerrar</button>
           </div>
         </div>
         <div id="shiftBaselineWrap" style="display:none; margin-top:10px; padding-top:10px; border-top:1px dashed var(--border);">
@@ -1621,6 +1641,60 @@
 </div>
 
 <div class="toast" id="toast"></div>
+
+<!-- SOUND / ALARM TONE SELECTOR MODAL -->
+<div class="modal-bg" id="soundModal" onclick="if(event.target===this) closeSoundModal()">
+  <div class="modal-panel" style="max-width:620px;">
+    <div class="modal-head">
+      <div>
+        <div style="font-size:15.5px; font-weight:900;">🎵 Configurar Sonido de Alarma en Cabina</div>
+        <div style="font-size:11.5px; color:var(--muted);">Elegí el tono que prefieras o cargá tu propio archivo de audio (.mp3 / .wav). Se guarda automáticamente.</div>
+      </div>
+      <button class="btn btn-sm" onclick="closeSoundModal()">✕ Cerrar</button>
+    </div>
+    <div class="modal-body" style="display:flex; flex-direction:column; gap:10px;">
+      <div id="soundPresetList" style="display:flex; flex-direction:column; gap:7px;"></div>
+
+      <div style="padding:11px 12px; border-radius:10px; border:1px dashed var(--sky-dark); background:rgba(43,116,184,0.05);">
+        <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px;">
+          <div>
+            <div style="font-size:12.5px; font-weight:800;">📂 Usar tu propio archivo de sonido (.mp3 / .wav / .ogg)</div>
+            <div id="customAudioLbl" style="font-size:11px; color:var(--muted); margin-top:2px;">Ningún archivo propio cargado</div>
+          </div>
+          <div style="display:flex; gap:6px; align-items:center;">
+            <label class="btn btn-sm btn-blue" style="cursor:pointer;">
+              📁 Elegir archivo
+              <input type="file" id="customAudioInput" accept="audio/*" style="display:none;" onchange="handleCustomAudioUpload(this)" />
+            </label>
+            <button class="btn btn-sm" id="btnTestCustomAudio" onclick="previewSoundPreset('custom_audio')" style="display:none;">▶ Probar</button>
+            <button class="btn btn-sm btn-danger" id="btnClearCustomAudio" onclick="clearCustomAudio()" style="display:none;">✕</button>
+          </div>
+        </div>
+      </div>
+
+      <div style="display:grid; grid-template-columns:1fr 1fr; gap:10px; padding-top:6px; border-top:1px solid var(--border); align-items:center;">
+        <div>
+          <label class="fld" style="display:flex; justify-content:space-between;">
+            <span>🔊 Volumen de sirena</span>
+            <strong id="soundVolLbl">75%</strong>
+          </label>
+          <input type="range" id="soundVolSlider" min="10" max="100" step="5" value="75" style="width:100%;" oninput="setSoundVolume(this.value)" />
+        </div>
+        <div style="display:flex; flex-direction:column; gap:6px;">
+          <label style="display:flex; align-items:center; gap:7px; font-size:12px; font-weight:800; cursor:pointer;">
+            <input type="checkbox" id="soundVoiceChk" checked onchange="setVoiceEnabled(this.checked)" />
+            🗣️ Voz en español (es-AR) al disparar
+          </label>
+          <button class="btn btn-sm" style="align-self:flex-start;" onclick="testCabinVoice()">🗣️ Probar locución en vivo</button>
+        </div>
+      </div>
+    </div>
+    <div class="modal-foot">
+      <button class="btn btn-sm" onclick="stopAllAlarmAudio()">⏹ Detener sonido</button>
+      <button class="btn btn-gold" onclick="closeSoundModal()">✓ Listo, usar este sonido</button>
+    </div>
+  </div>
+</div>
 
 <!-- FULL-SCREEN AUDIOVISUAL ALARM OVERLAY -->
 <div id="fullAlarmOverlay" class="fs-alarm-overlay" role="alertdialog" aria-modal="true">
@@ -3412,36 +3486,143 @@ async function api(url, opts = {}) {
 }
 
 // ================= SOUND + SPANISH VOICE SYNTHESIZER =================
-function playAlarmTone(severity) {
-  if (!SOUND_ON) return;
-  const now = Date.now();
-  const minGap = severity === 'CRITICA' ? 2800 : 5500;
-  if (now - LAST_SOUND_TS < minGap) return;
-  LAST_SOUND_TS = now;
+const SOUND_PRESETS = [
+  { id: 'cabina_doble', icon: '🚨', name: 'Sirena Cabina MPD (Clásica Doble Tono)', desc: 'Alternancia rápida alta/media, ideal para cabina de control.' },
+  { id: 'klaxon_rig', icon: '📢', name: 'Klaxon / Bocina Industrial de Equipo', desc: 'Bocina grave potente tipo planta/rig, imposible de ignorar con ruido.' },
+  { id: 'avionica_cockpit', icon: '✈️', name: 'Alerta Aviónica / Sala de Gerencia (Limpia)', desc: 'Doble chime nítido estilo cabina de avión, elegante para presentaciones.' },
+  { id: 'sirena_offshore', icon: '🚢', name: 'Sirena Plataforma Offshore (Barrido)', desc: 'Sirena ascendente continua estilo emergencia marina/plataforma.' },
+  { id: 'pulso_scada', icon: '⚡', name: 'Beep Triple SCADA Alta Prioridad', desc: 'Tres pulsos cortos y precisos estilo consola PLC / WellData.' },
+  { id: 'solo_voz', icon: '🗣️', name: 'Solo Voz en Español (Sin Sirena)', desc: 'Anuncia la alarma y la acción recomendada por voz, sin tono de sirena.' },
+];
+const SOUND_PREFS_KEY = 'monsinc_sound_prefs_v1';
+let SOUND_PREFS = { preset: 'cabina_doble', volume: 0.75, voice: true, customName: '', customDataUrl: '' };
+let CUSTOM_AUDIO_OBJ = null;
+let SESSION_CUSTOM_URL = '';
+
+(function loadSoundPrefs() {
   try {
-    if (!AUDIO_CTX) AUDIO_CTX = new (window.AudioContext || window.webkitAudioContext)();
-    if (AUDIO_CTX.state === 'suspended') AUDIO_CTX.resume();
-    const freqs = severity === 'CRITICA' ? [920, 620, 920, 620] : [640, 520, 640];
-    freqs.forEach((f, i) => {
-      const osc = AUDIO_CTX.createOscillator();
-      const gain = AUDIO_CTX.createGain();
-      osc.type = severity === 'CRITICA' ? 'sawtooth' : 'triangle';
-      osc.frequency.value = f;
-      gain.gain.setValueAtTime(severity === 'CRITICA' ? 0.14 : 0.10, AUDIO_CTX.currentTime + i * 0.22);
-      gain.gain.exponentialRampToValueAtTime(0.001, AUDIO_CTX.currentTime + i * 0.22 + 0.20);
-      osc.connect(gain);
-      gain.connect(AUDIO_CTX.destination);
-      osc.start(AUDIO_CTX.currentTime + i * 0.22);
-      osc.stop(AUDIO_CTX.currentTime + i * 0.22 + 0.21);
-    });
+    const raw = localStorage.getItem(SOUND_PREFS_KEY);
+    if (raw) {
+      const p = JSON.parse(raw);
+      if (p && typeof p === 'object') SOUND_PREFS = { ...SOUND_PREFS, ...p };
+    }
+  } catch (e) {}
+})();
+
+function saveSoundPrefs() {
+  try {
+    const toSave = { ...SOUND_PREFS };
+    // Avoid exceeding localStorage quota for huge audio files
+    if (toSave.customDataUrl && toSave.customDataUrl.length > 1800000) toSave.customDataUrl = '';
+    localStorage.setItem(SOUND_PREFS_KEY, JSON.stringify(toSave));
   } catch (e) {}
 }
 
-function speakCabinAlert(alarm) {
-  if (!SOUND_ON || !alarm) return;
+function stopCustomAudio() {
+  if (CUSTOM_AUDIO_OBJ) {
+    try { CUSTOM_AUDIO_OBJ.pause(); CUSTOM_AUDIO_OBJ.currentTime = 0; } catch (e) {}
+  }
+}
+
+function stopAllAlarmAudio() {
+  stopCustomAudio();
+  stopCabinVoice();
+}
+
+function playSynthPreset(presetId, severity, vol) {
+  if (presetId === 'solo_voz') return;
+  if (presetId === 'custom_audio') {
+    const src = SESSION_CUSTOM_URL || SOUND_PREFS.customDataUrl;
+    if (src) {
+      stopCustomAudio();
+      CUSTOM_AUDIO_OBJ = new Audio(src);
+      CUSTOM_AUDIO_OBJ.volume = Math.max(0.05, Math.min(1, vol));
+      CUSTOM_AUDIO_OBJ.play().catch(() => {});
+      return;
+    }
+    presetId = 'cabina_doble';
+  }
+
+  if (!AUDIO_CTX) AUDIO_CTX = new (window.AudioContext || window.webkitAudioContext)();
+  if (AUDIO_CTX.state === 'suspended') AUDIO_CTX.resume();
+  const t0 = AUDIO_CTX.currentTime;
+  const gScale = Math.max(0.05, Math.min(1, vol));
+
+  const playNote = (type, freqStart, freqEnd, startOff, dur, peakGain) => {
+    const osc = AUDIO_CTX.createOscillator();
+    const gain = AUDIO_CTX.createGain();
+    osc.type = type;
+    osc.frequency.setValueAtTime(freqStart, t0 + startOff);
+    if (freqEnd !== freqStart) {
+      osc.frequency.exponentialRampToValueAtTime(freqEnd, t0 + startOff + dur);
+    }
+    gain.gain.setValueAtTime(0.001, t0 + startOff);
+    gain.gain.linearRampToValueAtTime(peakGain * gScale, t0 + startOff + 0.015);
+    gain.gain.exponentialRampToValueAtTime(0.001, t0 + startOff + dur);
+    osc.connect(gain);
+    gain.connect(AUDIO_CTX.destination);
+    osc.start(t0 + startOff);
+    osc.stop(t0 + startOff + dur + 0.02);
+  };
+
+  if (presetId === 'klaxon_rig') {
+    [0, 0.42].forEach(off => {
+      const filter = AUDIO_CTX.createBiquadFilter();
+      filter.type = 'lowpass';
+      filter.frequency.value = 920;
+      filter.connect(AUDIO_CTX.destination);
+      [215, 287].forEach(f => {
+        const osc = AUDIO_CTX.createOscillator();
+        const gain = AUDIO_CTX.createGain();
+        osc.type = 'sawtooth';
+        osc.frequency.setValueAtTime(f, t0 + off);
+        gain.gain.setValueAtTime(0.001, t0 + off);
+        gain.gain.linearRampToValueAtTime(0.18 * gScale, t0 + off + 0.02);
+        gain.gain.setValueAtTime(0.16 * gScale, t0 + off + 0.28);
+        gain.gain.exponentialRampToValueAtTime(0.001, t0 + off + 0.34);
+        osc.connect(gain);
+        gain.connect(filter);
+        osc.start(t0 + off);
+        osc.stop(t0 + off + 0.36);
+      });
+    });
+  } else if (presetId === 'avionica_cockpit') {
+    playNote('triangle', 1046, 1046, 0.00, 0.16, 0.24);
+    playNote('sine', 1318, 1318, 0.18, 0.22, 0.24);
+    playNote('triangle', 1046, 1046, 0.46, 0.16, 0.24);
+    playNote('sine', 1318, 1318, 0.64, 0.24, 0.24);
+  } else if (presetId === 'sirena_offshore') {
+    playNote('sawtooth', 420, 960, 0.00, 0.48, 0.16);
+    playNote('sawtooth', 420, 960, 0.54, 0.48, 0.16);
+  } else if (presetId === 'pulso_scada') {
+    const f = severity === 'CRITICA' ? 980 : 780;
+    [0, 0.16, 0.32, 0.62, 0.78, 0.94].forEach(off => playNote('square', f, f, off, 0.11, 0.12));
+  } else {
+    // cabina_doble (default)
+    const freqs = severity === 'CRITICA' ? [920, 620, 920, 620] : [640, 520, 640];
+    const type = severity === 'CRITICA' ? 'sawtooth' : 'triangle';
+    const peak = severity === 'CRITICA' ? 0.18 : 0.14;
+    freqs.forEach((f, i) => playNote(type, f, f, i * 0.22, 0.20, peak));
+  }
+}
+
+function playAlarmTone(severity, forcePreview = false) {
+  if (!SOUND_ON && !forcePreview) return;
+  const now = Date.now();
+  const minGap = severity === 'CRITICA' ? 2800 : 5500;
+  if (!forcePreview && now - LAST_SOUND_TS < minGap) return;
+  if (!forcePreview) LAST_SOUND_TS = now;
+  try {
+    playSynthPreset(SOUND_PREFS.preset || 'cabina_doble', severity || 'CRITICA', SOUND_PREFS.volume ?? 0.75);
+  } catch (e) {}
+}
+
+function speakCabinAlert(alarm, forceTest = false) {
+  if ((!SOUND_ON || !SOUND_PREFS.voice) && !forceTest) return;
+  if (!alarm) return;
   const key = `${alarm.event_id}|${alarm.fired_ts || ''}`;
-  if (LAST_SPOKEN_KEY === key) return;
-  LAST_SPOKEN_KEY = key;
+  if (!forceTest && LAST_SPOKEN_KEY === key) return;
+  if (!forceTest) LAST_SPOKEN_KEY = key;
   try {
     if (!('speechSynthesis' in window)) return;
     window.speechSynthesis.cancel();
@@ -3449,6 +3630,7 @@ function speakCabinAlert(alarm) {
     const act = (alarm.recommended_actions && alarm.recommended_actions[0]) ? (' Acción recomendada: ' + alarm.recommended_actions[0]) : '';
     const u = new SpeechSynthesisUtterance(`${sevTxt} ${alarm.name}.${act}`);
     u.lang = 'es-AR';
+    u.volume = Math.max(0.1, Math.min(1, SOUND_PREFS.volume ?? 0.75));
     u.rate = 1.02;
     u.pitch = 1.0;
     window.speechSynthesis.speak(u);
@@ -3459,11 +3641,132 @@ function stopCabinVoice() {
   try { if ('speechSynthesis' in window) window.speechSynthesis.cancel(); } catch (e) {}
 }
 
+function openSoundModal() {
+  renderSoundModal();
+  document.getElementById('soundModal').classList.add('open');
+}
+
+function closeSoundModal() {
+  document.getElementById('soundModal').classList.remove('open');
+}
+
+function renderSoundModal() {
+  const list = document.getElementById('soundPresetList');
+  if (!list) return;
+  list.innerHTML = SOUND_PRESETS.map(p => {
+    const sel = SOUND_PREFS.preset === p.id;
+    return `
+      <div class="sound-opt ${sel ? 'selected' : ''}" onclick="selectSoundPreset('${p.id}', true)">
+        <div style="display:flex; align-items:center; gap:10px;">
+          <span style="font-size:20px;">${p.icon}</span>
+          <div>
+            <div style="font-size:12.5px; font-weight:800;">${escapeHtml(p.name)} ${sel ? '<span class="pill pill-ok" style="font-size:9.5px; padding:1px 6px; margin-left:4px;">ACTIVO</span>' : ''}</div>
+            <div style="font-size:11px; color:var(--muted);">${escapeHtml(p.desc)}</div>
+          </div>
+        </div>
+        <button class="btn btn-sm" onclick="event.stopPropagation(); previewSoundPreset('${p.id}')">▶ Probar</button>
+      </div>`;
+  }).join('');
+
+  const hasCustom = !!(SESSION_CUSTOM_URL || SOUND_PREFS.customDataUrl);
+  const lbl = document.getElementById('customAudioLbl');
+  if (lbl) {
+    lbl.innerHTML = hasCustom
+      ? `✅ Cargado: <strong>${escapeHtml(SOUND_PREFS.customName || 'Audio propio')}</strong> ${SOUND_PREFS.preset === 'custom_audio' ? '<span class="pill pill-ok" style="font-size:9.5px; padding:1px 6px;">ACTIVO</span>' : '(clic en Probar o elegilo para activar)'}`
+      : 'Ningún archivo propio cargado — podés subir cualquier sirena o tono .mp3/.wav';
+  }
+  const bTest = document.getElementById('btnTestCustomAudio');
+  const bClr = document.getElementById('btnClearCustomAudio');
+  if (bTest) bTest.style.display = hasCustom ? 'inline-flex' : 'none';
+  if (bClr) bClr.style.display = hasCustom ? 'inline-flex' : 'none';
+
+  const volPct = Math.round((SOUND_PREFS.volume ?? 0.75) * 100);
+  const sl = document.getElementById('soundVolSlider');
+  const vl = document.getElementById('soundVolLbl');
+  const vc = document.getElementById('soundVoiceChk');
+  if (sl) sl.value = volPct;
+  if (vl) vl.textContent = volPct + '%';
+  if (vc) vc.checked = SOUND_PREFS.voice !== false;
+}
+
+function selectSoundPreset(presetId, previewNow) {
+  SOUND_PREFS.preset = presetId;
+  saveSoundPrefs();
+  renderSoundModal();
+  if (previewNow) previewSoundPreset(presetId);
+  const found = SOUND_PRESETS.find(x => x.id === presetId);
+  toast(`🎵 Tono activo: ${found ? found.name : (SOUND_PREFS.customName || 'Audio propio')}`);
+}
+
+function previewSoundPreset(presetId) {
+  stopAllAlarmAudio();
+  if (presetId === 'solo_voz') {
+    testCabinVoice();
+    return;
+  }
+  try {
+    playSynthPreset(presetId, 'CRITICA', SOUND_PREFS.volume ?? 0.75);
+  } catch (e) {}
+}
+
+function setSoundVolume(pct) {
+  SOUND_PREFS.volume = Math.max(0.1, Math.min(1, Number(pct) / 100));
+  const vl = document.getElementById('soundVolLbl');
+  if (vl) vl.textContent = Math.round(SOUND_PREFS.volume * 100) + '%';
+  saveSoundPrefs();
+}
+
+function setVoiceEnabled(on) {
+  SOUND_PREFS.voice = !!on;
+  if (!on) stopCabinVoice();
+  saveSoundPrefs();
+  toast(on ? '🗣️ Voz en español activada' : '🔇 Voz en español desactivada (solo sirena)');
+}
+
+function testCabinVoice() {
+  speakCabinAlert({
+    event_id: 'TEST',
+    severity: 'CRITICA',
+    name: 'Obstrucción en la U del separador por cutting asentado',
+    recommended_actions: ['Parar la bomba inmediatamente y chequear descarga'],
+  }, true);
+}
+
+function handleCustomAudioUpload(input) {
+  const f = input.files && input.files[0];
+  if (!f) return;
+  const reader = new FileReader();
+  reader.onload = () => {
+    const dataUrl = String(reader.result || '');
+    SESSION_CUSTOM_URL = dataUrl;
+    SOUND_PREFS.customName = f.name;
+    SOUND_PREFS.customDataUrl = dataUrl;
+    SOUND_PREFS.preset = 'custom_audio';
+    saveSoundPrefs();
+    renderSoundModal();
+    previewSoundPreset('custom_audio');
+    toast(`🎵 Sonido propio "${f.name}" cargado y activado`);
+  };
+  reader.readAsDataURL(f);
+  input.value = '';
+}
+
+function clearCustomAudio() {
+  stopCustomAudio();
+  SESSION_CUSTOM_URL = '';
+  SOUND_PREFS.customName = '';
+  SOUND_PREFS.customDataUrl = '';
+  if (SOUND_PREFS.preset === 'custom_audio') SOUND_PREFS.preset = 'cabina_doble';
+  saveSoundPrefs();
+  renderSoundModal();
+  toast('🗑️ Audio propio eliminado (vuelve a Sirena Cabina MPD)');
+}
+
 function toggleSound() {
   SOUND_ON = !SOUND_ON;
   document.getElementById('btnSound').textContent = SOUND_ON ? '🔊 Audio ON' : '🔇 Audio OFF';
-  if (!SOUND_ON) stopCabinVoice();
-  else { LAST_SOUND_TS = 0; playAlarmTone('ADVERTENCIA'); }
+  if (!SOUND_ON) stopAllAlarmAudio();
+  else { LAST_SOUND_TS = 0; playAlarmTone('ADVERTENCIA', true); }
 }
 
 function toggleExecMode(forceVal) {
@@ -3726,7 +4029,7 @@ function renderFullScreenAlarm(alarms, vals) {
 }
 
 async function ackFullScreenAlarm() {
-  stopCabinVoice();
+  stopAllAlarmAudio();
   const al = CURRENT_FS_ALARM;
   if (al) {
     DISMISSED_FS_KEY = `${al.event_id}|${al.fired_ts || ''}`;
@@ -3739,13 +4042,13 @@ async function ackFullScreenAlarm() {
 
 function muteFullScreenAudio() {
   SOUND_ON = false;
-  stopCabinVoice();
+  stopAllAlarmAudio();
   document.getElementById('btnSound').textContent = '🔇 Audio OFF';
   toast('🔇 Sirena y voz silenciadas');
 }
 
 async function returnNormalFromOverlay() {
-  stopCabinVoice();
+  stopAllAlarmAudio();
   DISMISSED_FS_KEY = '';
   LAST_SPOKEN_KEY = '';
   document.getElementById('fullAlarmOverlay').classList.remove('open');
@@ -3753,8 +4056,9 @@ async function returnNormalFromOverlay() {
 }
 
 window.addEventListener('keydown', e => {
-  if (e.key === 'Escape' && document.getElementById('fullAlarmOverlay')?.classList.contains('open')) {
-    ackFullScreenAlarm();
+  if (e.key === 'Escape') {
+    if (document.getElementById('soundModal')?.classList.contains('open')) closeSoundModal();
+    else if (document.getElementById('fullAlarmOverlay')?.classList.contains('open')) ackFullScreenAlarm();
   }
 });
 
@@ -4883,6 +5187,30 @@ function toggleBaselinePanel() {
   }
 }
 
+function openShiftBaselineQuick() {
+  const monitorBtn = document.querySelector('.nav-btn');
+  switchView('monitor', monitorBtn);
+  const card = document.getElementById('shiftBaselineCard');
+  const wrap = document.getElementById('shiftBaselineWrap');
+  const closeBtn = document.getElementById('btnCloseBaselineQuick');
+  if (card) card.classList.add('force-open');
+  if (wrap) wrap.style.display = 'block';
+  if (closeBtn) closeBtn.style.display = EXEC_MODE ? 'inline-flex' : 'none';
+  if (STATE && STATE.settings && STATE.settings.shift_baseline) {
+    fillBaselineInputs(STATE.settings.shift_baseline);
+  }
+  if (card) card.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+}
+
+function closeShiftBaselineQuick() {
+  const card = document.getElementById('shiftBaselineCard');
+  const wrap = document.getElementById('shiftBaselineWrap');
+  const closeBtn = document.getElementById('btnCloseBaselineQuick');
+  if (card) card.classList.remove('force-open');
+  if (wrap) wrap.style.display = 'none';
+  if (closeBtn) closeBtn.style.display = 'none';
+}
+
 function captureLiveAsBaseline() {
   const v = (STATE && STATE.latest && STATE.latest.values) || {};
   if (!Object.keys(v).length) return toast('Sin lectura activa para capturar');
@@ -4925,7 +5253,8 @@ async function saveShiftBaseline(resetDefault) {
     renderBaselineSummary(res.shift_baseline);
     renderCatalog();
     buildManualSliders();
-    toast(`✓ Baseline de turno guardado · EXP-01 dispara en Tacho ≥ ${res.derived.exp01_sep_trigger_psi} psi + Paleta ≤ 10%`);
+    toast(`✓ Parámetros normales del turno guardados · EXP-01 dispara en Tacho ≥ ${res.derived.exp01_sep_trigger_psi} psi + Paleta ≤ 10%`);
+    if (EXEC_MODE) closeShiftBaselineQuick();
     await pollState();
   }
 }
